@@ -1,4 +1,4 @@
-# When should an airport ground delay program end?
+# Weather recovery and ground delay program termination
 
 Code and data for the paper *Weather recovery and ground delay program termination at eight U.S. airports*.
 
