@@ -23,12 +23,12 @@ Only public data are used.
 | `data/` | Reconstructed GDP episodes, 2023 to 2025, with a data dictionary |
 | `results/` | Outputs of notebooks 03 and 04 used in the paper |
 | `manuscript/` | LaTeX source (Elsevier `elsarticle`) and vector figures |
-| `scripts/` | Builders that embed `src/` into the notebooks, and the figure script |
+| `scripts/figures_gdp_paper.py` | Figure code used by notebook 05 |
 | `docs/analysis_log.md` | Decision rules fixed before each analysis was run |
 
 ## Reproducing the results
 
-The notebooks are self-contained: each one embeds the version of `src/` it uses and checks its SHA-256 hash. They download public data and cache it in Google Drive, under `MyDrive/<PROJECT_FOLDER>/gdp_stopping/`. Run them on a CPU runtime, in this order:
+The notebooks are self-contained: each one embeds the exact version of `src/` with which its results were produced and checks its SHA-256 hash. The files in `src/` are the latest versions, a superset of the embedded ones. They download public data and cache it in Google Drive, under `MyDrive/<PROJECT_FOLDER>/gdp_stopping/`. Run them on a CPU runtime, in this order:
 
 1. `01_reconstruct_episodes_weather_flights.ipynb` builds the episode table from the advisories, METAR features with a station ring for convection, and BTS flights.
 2. `02_taf_relapse_models.ipynb` adds TAF features and fits the relapse models.

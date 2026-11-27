@@ -31,7 +31,7 @@ def save(fig, name):
     for ext in ("pdf", "png"):
         fig.savefig(f"{OUT}/{name}.{ext}")
     plt.close(fig)
-    print("guardada", name)
+    print("saved", name)
 
 
 def km(t, d, grid):
@@ -210,4 +210,4 @@ save(fig, "fig_taf")
 
 import shutil
 shutil.make_archive("figuras_gdp", "zip", OUT)
-print("listo:", OUT, "y figuras_gdp.zip")
+print("done:", OUT, "and figuras_gdp.zip")
