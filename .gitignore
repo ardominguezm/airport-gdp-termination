@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+manuscript/*.aux
+manuscript/*.log
+manuscript/*.out
+manuscript/*.pdf

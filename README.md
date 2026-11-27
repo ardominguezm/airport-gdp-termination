@@ -1,1 +1,47 @@
-# airport-gdp-termination
+# When should an airport ground delay program end?
+
+Code, data and manuscript for the paper *When should an airport ground delay program end? Delay after weather recovery, relapse risk and forecast value in three years of U.S. air traffic*.
+
+We reconstruct every ground delay program (GDP) at eight major U.S. airports (ATL, BOS, EWR, JFK, LGA, ORD, PHL, SFO) from January 2023 to December 2025. The programs come from public FAA ATCSCC advisories and are linked to airport weather (METAR), terminal aerodrome forecasts (TAF) and BTS on-time flight records. Using these episodes, we measure four things:
+
+- the ground delay incurred after the weather has recovered, net of a baseline of comparable flights operated without a program;
+- how often bad weather returns after recovery;
+- how often a cancelled program is followed by a new GDP or ground stop;
+- how much the TAF tells about that risk.
+
+Only public data are used.
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| `src/gdp.py` | Advisory parsing, episode reconstruction, METAR/TAF features, flight linkage, recovery and relapse definitions |
+| `src/paper.py` | Non-GDP baseline and attributable delay, Kaplan-Meier relapse curves, TAF reliability, ground stops after cancellation, trade-off curve |
+| `tests/` | Unit tests on synthetic fixtures and real advisory layouts (`python -m pytest tests`) |
+| `notebooks/` | Colab notebooks that reproduce the results, in run order (below) |
+| `notebooks/supplementary/` | Two counterfactual cost models that failed validation; referred to in the Discussion |
+| `data/` | Reconstructed GDP episodes, 2023 to 2025, with a data dictionary |
+| `results/` | Outputs of notebooks 03 and 04 used in the paper |
+| `manuscript/` | LaTeX source (Elsevier `elsarticle`) and vector figures |
+| `scripts/` | Builders that embed `src/` into the notebooks, and the figure script |
+| `docs/analysis_log.md` | Decision rules fixed before each analysis was run |
+
+## Reproducing the results
+
+The notebooks are self-contained: each one embeds the version of `src/` it uses and checks its SHA-256 hash. They download public data and cache it in Google Drive, under `MyDrive/<PROJECT_FOLDER>/gdp_stopping/`. Run them on a CPU runtime, in this order:
+
+1. `01_reconstruct_episodes_weather_flights.ipynb` builds the episode table from the advisories, METAR features with a station ring for convection, and BTS flights.
+2. `02_taf_relapse_models.ipynb` adds TAF features and fits the relapse models.
+3. `03_attributable_delay_relapse_survival_taf.ipynb` computes the baseline and attributable delay, the relapse survival curves, the TAF reliability analysis and the episode dataset.
+4. `04_ground_stops_and_tradeoff.ipynb` parses the ground stops issued after cancellation and builds the termination trade-off curve.
+5. `05_figures.ipynb` draws the manuscript figures from the summaries embedded in it, with no download.
+
+## Data sources
+
+- FAA ATCSCC advisory database: https://www.fly.faa.gov/adv/adv_list
+- Iowa Environmental Mesonet ASOS/METAR and TAF archives: https://mesonet.agron.iastate.edu
+- Bureau of Transportation Statistics, Reporting Carrier On-Time Performance: https://www.transtats.bts.gov
+
+## Citation
+
+Domínguez-Monterroza, A.R. When should an airport ground delay program end? Delay after weather recovery, relapse risk and forecast value in three years of U.S. air traffic. Manuscript under review.

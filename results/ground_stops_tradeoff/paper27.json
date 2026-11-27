@@ -1,0 +1,237 @@
+{
+ "reintervention": {
+  "n_cancelled_weather_gdp": 1188,
+  "2h": {
+   "gdp": 0.011784511784511785,
+   "gs": 0.0664983164983165,
+   "any": 0.0765993265993266
+  },
+  "6h": {
+   "gdp": 0.022727272727272728,
+   "gs": 0.08249158249158249,
+   "any": 0.10016835016835017
+  },
+  "any_6h_by_type": {
+   "ceiling_vis": {
+    "n": 462,
+    "rate": 0.06926406926406926
+   },
+   "other": {
+    "n": 67,
+    "rate": 0.1044776119402985
+   },
+   "thunderstorm": {
+    "n": 409,
+    "rate": 0.1687041564792176
+   },
+   "wind": {
+    "n": 250,
+    "rate": 0.044
+   }
+  },
+  "any_6h_by_airport": {
+   "ATL": {
+    "n": 13,
+    "rate": 0.07692307692307693
+   },
+   "BOS": {
+    "n": 173,
+    "rate": 0.03468208092485549
+   },
+   "EWR": {
+    "n": 177,
+    "rate": 0.12429378531073447
+   },
+   "JFK": {
+    "n": 177,
+    "rate": 0.04519774011299435
+   },
+   "LGA": {
+    "n": 180,
+    "rate": 0.12777777777777777
+   },
+   "ORD": {
+    "n": 72,
+    "rate": 0.25
+   },
+   "PHL": {
+    "n": 98,
+    "rate": 0.1836734693877551
+   },
+   "SFO": {
+    "n": 298,
+    "rate": 0.07718120805369127
+   }
+  },
+  "any_6h_given_metar_relapse": {
+   "n": 833,
+   "rate": 0.11524609843937575
+  },
+  "any_6h_given_no_metar_relapse": {
+   "n": 355,
+   "rate": 0.0647887323943662
+  },
+  "metar_relapse_6h_after_cancel": 0.7011784511784511,
+  "background_gs_6h_window_by_airport": {
+   "ATL": 0.02,
+   "BOS": 0.02,
+   "EWR": 0.025,
+   "JFK": 0.005,
+   "LGA": 0.0175,
+   "ORD": 0.02,
+   "PHL": 0.015,
+   "SFO": 0.0025
+  },
+  "background_gs_6h_mean": 0.015625,
+  "reading": "relapses handled by ground stops"
+ },
+ "tradeoff_lag": {
+  "median_lag_min": 1.0,
+  "q25_lag_min": -122.75,
+  "q75_lag_min": 155.5,
+  "n_episodes": 686
+ },
+ "tradeoff_curve": [
+  {
+   "wait_min": 0,
+   "attr_delay_h": 73.08223002861138,
+   "share_of_post_R_attr": 0.005309218464134544,
+   "episodes_still_active": 344.0,
+   "at_risk": 686.0,
+   "relapse_2h": 0.1661807580174927
+  },
+  {
+   "wait_min": 15,
+   "attr_delay_h": 1308.2076995267207,
+   "share_of_post_R_attr": 0.09503760997072866,
+   "episodes_still_active": 319.0,
+   "at_risk": 686.0,
+   "relapse_2h": 0.1793002915451895
+  },
+  {
+   "wait_min": 30,
+   "attr_delay_h": 2485.66894230794,
+   "share_of_post_R_attr": 0.1805768575898758,
+   "episodes_still_active": 298.0,
+   "at_risk": 686.0,
+   "relapse_2h": 0.20262390670553937
+  },
+  {
+   "wait_min": 45,
+   "attr_delay_h": 3671.34776805927,
+   "share_of_post_R_attr": 0.2667130894994364,
+   "episodes_still_active": 274.0,
+   "at_risk": 686.0,
+   "relapse_2h": 0.22157434402332363
+  },
+  {
+   "wait_min": 60,
+   "attr_delay_h": 4738.607172113428,
+   "share_of_post_R_attr": 0.3442464834832712,
+   "episodes_still_active": 253.0,
+   "at_risk": 686.0,
+   "relapse_2h": 0.28717201166180756
+  },
+  {
+   "wait_min": 75,
+   "attr_delay_h": 5778.9883426108945,
+   "share_of_post_R_attr": 0.4198272493955947,
+   "episodes_still_active": 230.0,
+   "at_risk": 675.0,
+   "relapse_2h": 0.28444444444444444
+  },
+  {
+   "wait_min": 90,
+   "attr_delay_h": 6719.552065378553,
+   "share_of_post_R_attr": 0.48815655847193495,
+   "episodes_still_active": 218.0,
+   "at_risk": 657.0,
+   "relapse_2h": 0.2754946727549467
+  },
+  {
+   "wait_min": 105,
+   "attr_delay_h": 7665.60634213149,
+   "share_of_post_R_attr": 0.5568847408528467,
+   "episodes_still_active": 207.0,
+   "at_risk": 636.0,
+   "relapse_2h": 0.2672955974842767
+  },
+  {
+   "wait_min": 120,
+   "attr_delay_h": 8474.988296814963,
+   "share_of_post_R_attr": 0.6156840634331848,
+   "episodes_still_active": 191.0,
+   "at_risk": 572.0,
+   "relapse_2h": 0.22202797202797203
+  },
+  {
+   "wait_min": 135,
+   "attr_delay_h": 9359.863149510724,
+   "share_of_post_R_attr": 0.679967732726547,
+   "episodes_still_active": 181.0,
+   "at_risk": 563.0,
+   "relapse_2h": 0.2202486678507993
+  },
+  {
+   "wait_min": 150,
+   "attr_delay_h": 10107.208327569377,
+   "share_of_post_R_attr": 0.7342602579666433,
+   "episodes_still_active": 174.0,
+   "at_risk": 547.0,
+   "relapse_2h": 0.20840950639853748
+  },
+  {
+   "wait_min": 165,
+   "attr_delay_h": 10799.030937193913,
+   "share_of_post_R_attr": 0.7845192247700148,
+   "episodes_still_active": 163.0,
+   "at_risk": 534.0,
+   "relapse_2h": 0.19662921348314608
+  },
+  {
+   "wait_min": 180,
+   "attr_delay_h": 11441.902155147232,
+   "share_of_post_R_attr": 0.8312220106467211,
+   "episodes_still_active": 150.0,
+   "at_risk": 489.0,
+   "relapse_2h": 0.16973415132924335
+  },
+  {
+   "wait_min": 195,
+   "attr_delay_h": 12058.122225048226,
+   "share_of_post_R_attr": 0.8759886655751188,
+   "episodes_still_active": 140.0,
+   "at_risk": 483.0,
+   "relapse_2h": 0.16977225672877846
+  },
+  {
+   "wait_min": 210,
+   "attr_delay_h": 12626.851361736055,
+   "share_of_post_R_attr": 0.9173052377762161,
+   "episodes_still_active": 135.0,
+   "at_risk": 476.0,
+   "relapse_2h": 0.16596638655462184
+  },
+  {
+   "wait_min": 225,
+   "attr_delay_h": 13199.971140385107,
+   "share_of_post_R_attr": 0.958940777766895,
+   "episodes_still_active": 125.0,
+   "at_risk": 466.0,
+   "relapse_2h": 0.16738197424892703
+  },
+  {
+   "wait_min": 240,
+   "attr_delay_h": 13765.157814150056,
+   "share_of_post_R_attr": 1.0,
+   "episodes_still_active": 112.0,
+   "at_risk": 445.0,
+   "relapse_2h": 0.17303370786516853
+  }
+ ],
+ "n_ground_stops": 4008,
+ "code": {
+  "gdp.py": "c81eb56b03ca23cd7a698ea2123c6ef92990e0087da99b6ca0a9c66c2afd6be4",
+  "paper.py": "35af10d3b7530de5166ca697d07f164db238089fdf5f11c44c9ddb13dcbd4e42"
+ }
+}
