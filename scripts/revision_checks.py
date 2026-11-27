@@ -4,6 +4,7 @@ Run from the repository root:  python scripts/revision_checks.py
 Inputs: data/gdp_episodes_2023_2025.csv and the CSV files in results/.
 """
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -89,4 +90,12 @@ for model in ("logit", "gbm"):
                   "difference_ci": [round(float(np.quantile(d, q)), 3) for q in (0.025, 0.975)]}
 out["auc_test_2025"] = {"n": len(y), **auc}
 
-print(json.dumps(out, indent=1))
+# Delay that elapsed after recovery onset and after confirmation (notebook 06)
+sys.path.insert(0, str(ROOT / "src"))
+import paper  # noqa: E402
+wt = pd.read_csv(RES / "delay_elapsed_after_confirmation" / "waiting_after_confirmation_episodes.csv")
+ws = paper.waiting_summary(wt)
+out["delay_elapsed"] = {k: ws[k] for k in ("after_R", "after_C", "programs_active_at_C",
+                                             "by_airport_attr_share_after_C", "by_type_attr_share_after_C")}
+
+print(json.dumps(out, indent=1, default=float))

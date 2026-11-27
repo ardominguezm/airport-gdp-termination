@@ -1,0 +1,104 @@
+{
+ "episodes": 686,
+ "flights": 108023,
+ "total_delay_h": 81027,
+ "total_attr_delay_h": 54184,
+ "after_R": {
+  "elapsed_h": {
+   "h": 19481,
+   "ci": [
+    16155,
+    23045
+   ]
+  },
+  "elapsed_attr_h": {
+   "h": 14799,
+   "ci": [
+    12019,
+    17674
+   ]
+  },
+  "share_of_total_delay": {
+   "pct": 24.0,
+   "ci": [
+    20.6,
+    27.4
+   ]
+  },
+  "share_attr_of_total_attr": {
+   "pct": 27.3,
+   "ci": [
+    23.1,
+    31.5
+   ]
+  },
+  "flights_waiting": 18272
+ },
+ "after_C": {
+  "elapsed_h": {
+   "h": 14500,
+   "ci": [
+    11559,
+    17468
+   ]
+  },
+  "elapsed_attr_h": {
+   "h": 11046,
+   "ci": [
+    8616,
+    13513
+   ]
+  },
+  "share_of_total_delay": {
+   "pct": 17.9,
+   "ci": [
+    14.7,
+    20.9
+   ]
+  },
+  "share_attr_of_total_attr": {
+   "pct": 20.4,
+   "ci": [
+    16.6,
+    24.1
+   ]
+  },
+  "flights_waiting": 13509
+ },
+ "full_delay_departing_after_C": {
+  "attr_h": 15534,
+  "share_attr": {
+   "pct": 28.7,
+   "ci": [
+    24.3,
+    33.0
+   ]
+  }
+ },
+ "programs_active_at_C": {
+  "n": 253,
+  "elapsed_after_C_h": 14500,
+  "elapsed_after_C_attr_h": 11046,
+  "median_per_program_h": 25.1
+ },
+ "by_airport_attr_share_after_C": {
+  "ATL": 0.7,
+  "BOS": 16.0,
+  "EWR": 18.9,
+  "JFK": 13.4,
+  "LGA": 26.9,
+  "ORD": 16.5,
+  "PHL": 3.3,
+  "SFO": 28.1
+ },
+ "by_type_attr_share_after_C": {
+  "ceiling_vis": 18.3,
+  "other": 27.1,
+  "thunderstorm": 13.6,
+  "wind": 27.9
+ },
+ "code": {
+  "gdp.py": "c81eb56b03ca23cd7a698ea2123c6ef92990e0087da99b6ca0a9c66c2afd6be4",
+  "paper.py": "0742651147e93a5bfb6edb6c84b26b3c832e391f68406a5b8d6f1ef0a7aa3a7f"
+ }
+}

@@ -21,7 +21,7 @@ Only public data are used.
 | `notebooks/` | Colab notebooks that reproduce the results, in run order (below) |
 | `notebooks/supplementary/` | Two counterfactual cost models that failed validation; referred to in the Discussion |
 | `data/` | Reconstructed GDP episodes, 2023 to 2025, with a data dictionary |
-| `results/` | Outputs of notebooks 03 and 04 used in the paper |
+| `results/` | Outputs of notebooks 03, 04 and 06 used in the paper |
 | `scripts/figures_gdp_paper.py` | Figure code used by notebook 05 |
 | `scripts/revision_checks.py` | Recomputes the summary figures reported in the paper from the files in `data/` and `results/` |
 | `docs/analysis_log.md` | Decision rules fixed before each analysis was run |
@@ -37,7 +37,7 @@ The notebooks are self-contained: each one embeds the exact version of `src/` wi
 5. `05_figures.ipynb` draws the manuscript figures from the summaries embedded in it, with no download.
 6. `06_delay_elapsed_after_confirmation.ipynb` counts only the minutes of departure delay that elapsed after recovery onset and after its confirmation.
 
-The summary figures reported in the paper (sample sizes, delay shares, relapse by program status, and test-year AUCs with paired bootstrap intervals) can be checked without Colab:
+The summary figures reported in the paper (sample sizes, delay shares, delay elapsed after confirmation, relapse by program status, and test-year AUCs with paired bootstrap intervals) can be checked without Colab:
 
 ```
 pip install numpy pandas scikit-learn
