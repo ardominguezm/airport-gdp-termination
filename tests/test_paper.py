@@ -100,3 +100,18 @@ def test_reintervention_and_tradeoff():
     curve, lag = P.tradeoff_curve(ep, fl, fine, coarse, TZ, metar)
     assert curve["attr_delay_h"].is_monotonic_increasing and curve["attr_delay_h"].iloc[0] >= 0
     assert np.isclose(lag["median_lag_min"], 180) and (curve["relapse_2h"].dropna() == 0).all()
+
+
+def test_waiting_after_confirmation():
+    fl, ep, metar = _world()
+    fl["sched_dep"] = fl["sched_arr"] - pd.Timedelta(hours=2)
+    pool = P.baseline_pool(fl, ep, metar, TZ)
+    fine, coarse = P.baseline_table(pool, TZ)
+    wt = P.waiting_after_confirmation(ep, fl, fine, coarse, TZ)
+    r = wt.iloc[0]
+    # every elapsed amount is bounded by the flight delay and shrinks as the cut-off moves later
+    assert 0 < r["elapsed_after_C_min"] <= r["elapsed_after_R_min"] <= r["gd_min"]
+    assert r["elapsed_after_C_attr_min"] <= r["elapsed_after_C_min"]
+    # a flight scheduled at 18:00 departing at 18:40 has 40 min of delay; with C = 20:00 none of it is after C
+    s = P.waiting_summary(wt, B=50)
+    assert s["after_C"]["share_of_total_delay"]["pct"] <= s["after_R"]["share_of_total_delay"]["pct"]

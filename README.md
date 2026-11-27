@@ -35,6 +35,7 @@ The notebooks are self-contained: each one embeds the exact version of `src/` wi
 3. `03_attributable_delay_relapse_survival_taf.ipynb` computes the baseline and attributable delay, the relapse survival curves, the TAF reliability analysis and the episode dataset.
 4. `04_ground_stops_and_tradeoff.ipynb` parses the ground stops issued after cancellation and builds the termination trade-off curve.
 5. `05_figures.ipynb` draws the manuscript figures from the summaries embedded in it, with no download.
+6. `06_delay_elapsed_after_confirmation.ipynb` counts only the minutes of departure delay that elapsed after recovery onset and after its confirmation.
 
 The summary figures reported in the paper (sample sizes, delay shares, relapse by program status, and test-year AUCs with paired bootstrap intervals) can be checked without Colab:
 

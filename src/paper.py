@@ -590,3 +590,80 @@ def figure_tradeoff(curve, lag, path):
     fig.tight_layout()
     fig.savefig(path, dpi=200)
     plt.close(fig)
+
+
+# ============================================================================= notebook 06
+def waiting_after_confirmation(epw, flights, fine, coarse, tz, confirm_min=60):
+    """Per interpretable weather episode: how much of the program flights' departure delay elapsed after
+    recovery onset R and after confirmation C = R + confirm_min.
+
+    For a flight with scheduled departure s, actual departure a (a <= program end) and delay d = max(a - s, 0),
+    the delay that elapsed after time T is max(0, a - max(s, T)), at most d. The attributable version subtracts the
+    flight's non-GDP baseline b from that amount (floored at zero), i.e. it assumes ordinary delay is incurred last,
+    which makes it a lower bound."""
+    fl = flights[flights["cancelled"] == 0]
+    w = epw[epw["weather"] & epw["start"].notna() & epw["R"].notna() &
+            epw["bad_at_start"].astype("boolean").fillna(False).astype(bool)]
+    rows = []
+    for e in w.to_dict("records"):
+        f = fl[(fl["dest"] == e["ctl"]) & (fl["sched_arr"] >= e["start"]) & (fl["sched_arr"] <= e["planned_end_at_end"]) &
+               (fl["act_dep"] <= e["actual_end"])]
+        r = {"ctl": e["ctl"], "start": e["start"], "wx_type": e["wx_type"], "n_flights": len(f),
+             "active_at_C": bool(e["actual_end"] > e["R"] + pd.Timedelta(minutes=confirm_min))}
+        if len(f):
+            f = attach_baseline(f, fine, coarse, tz)
+            d = f["dep_delay"].clip(lower=0).to_numpy()
+            b = f["base"].fillna(0).to_numpy()
+            a = f["act_dep"]
+            s = f["sched_dep"]
+            out = {}
+            for tag, T in (("R", e["R"]), ("C", e["R"] + pd.Timedelta(minutes=confirm_min))):
+                el = ((a - np.maximum(s, T)).dt.total_seconds() / 60).clip(lower=0).to_numpy()
+                el = np.minimum(el, d)
+                out[f"elapsed_after_{tag}_min"] = el.sum()
+                out[f"elapsed_after_{tag}_attr_min"] = np.maximum(el - b, 0).sum()
+                out[f"n_flights_waiting_after_{tag}"] = int((el > 0).sum())
+            dep_after_C = (a >= e["R"] + pd.Timedelta(minutes=confirm_min)).to_numpy()
+            out.update({"gd_min": d.sum(), "gd_attr_min": (d - b).sum(),
+                        "full_delay_departing_after_C_min": d[dep_after_C].sum(),
+                        "full_delay_departing_after_C_attr_min": (d[dep_after_C] - b[dep_after_C]).sum()})
+            r.update(out)
+        rows.append(r)
+    return pd.DataFrame(rows).fillna(0)
+
+
+def waiting_summary(wt, B=2000, seed=11):
+    rng = np.random.default_rng(seed)
+    i = rng.integers(0, len(wt), (B, len(wt)))
+
+    def ratio(num, den):
+        n, dd = wt[num].to_numpy(), wt[den].to_numpy()
+        r = n[i].sum(1) / dd[i].sum(1)
+        return {"pct": round(100 * n.sum() / dd.sum(), 1),
+                "ci": [round(100 * float(np.quantile(r, q)), 1) for q in (0.025, 0.975)]}
+
+    def total(col):
+        x = wt[col].to_numpy()
+        s = x[i].sum(1) / 60
+        return {"h": round(x.sum() / 60), "ci": [round(float(np.quantile(s, q))) for q in (0.025, 0.975)]}
+
+    out = {"episodes": int(len(wt)), "flights": int(wt["n_flights"].sum()),
+           "total_delay_h": round(wt["gd_min"].sum() / 60), "total_attr_delay_h": round(wt["gd_attr_min"].sum() / 60)}
+    for tag in ("R", "C"):
+        out[f"after_{tag}"] = {
+            "elapsed_h": total(f"elapsed_after_{tag}_min"),
+            "elapsed_attr_h": total(f"elapsed_after_{tag}_attr_min"),
+            "share_of_total_delay": ratio(f"elapsed_after_{tag}_min", "gd_min"),
+            "share_attr_of_total_attr": ratio(f"elapsed_after_{tag}_attr_min", "gd_attr_min"),
+            "flights_waiting": int(wt[f"n_flights_waiting_after_{tag}"].sum())}
+    out["full_delay_departing_after_C"] = {"attr_h": round(wt["full_delay_departing_after_C_attr_min"].sum() / 60),
+                                           "share_attr": ratio("full_delay_departing_after_C_attr_min", "gd_attr_min")}
+    act = wt[wt["active_at_C"]]
+    out["programs_active_at_C"] = {"n": int(len(act)), "elapsed_after_C_h": round(act["elapsed_after_C_min"].sum() / 60),
+                                   "elapsed_after_C_attr_h": round(act["elapsed_after_C_attr_min"].sum() / 60),
+                                   "median_per_program_h": round(float((act["elapsed_after_C_min"] / 60).median()), 1)}
+    out["by_airport_attr_share_after_C"] = {a: round(100 * g["elapsed_after_C_attr_min"].sum() / g["gd_attr_min"].sum(), 1)
+                                            for a, g in wt.groupby("ctl") if g["gd_attr_min"].sum() > 0}
+    out["by_type_attr_share_after_C"] = {a: round(100 * g["elapsed_after_C_attr_min"].sum() / g["gd_attr_min"].sum(), 1)
+                                         for a, g in wt.groupby("wx_type") if g["gd_attr_min"].sum() > 0}
+    return out
