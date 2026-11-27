@@ -1,0 +1,92 @@
+"""Reproduce the summary figures reported in the manuscript from the files in this repository.
+
+Run from the repository root:  python scripts/revision_checks.py
+Inputs: data/gdp_episodes_2023_2025.csv and the CSV files in results/.
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import roc_auc_score
+
+ROOT = Path(__file__).resolve().parents[1]
+RES = ROOT / "results"
+rng = np.random.default_rng(2026)
+
+
+def wilson(k, n, z=1.96):
+    p = k / n
+    c = (p + z * z / (2 * n)) / (1 + z * z / n)
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return [round(100 * (c - h), 1), round(100 * (c + h), 1)]
+
+
+def boot_ratio(num, den, B=2000, seed=11):
+    # same resampling as src/paper.py::_ratio_ci (notebook 03)
+    i = np.random.default_rng(seed).integers(0, len(num), (B, len(num)))
+    r = num[i].sum(1) / den[i].sum(1)
+    return [round(100 * float(np.quantile(r, q)), 1) for q in (0.025, 0.975)]
+
+
+out = {}
+
+# Episode sample
+ep = pd.read_csv(ROOT / "data" / "gdp_episodes_2023_2025.csv")
+for c in ["start", "actual_end", "R"]:
+    ep[c] = pd.to_datetime(ep[c], utc=True)
+w = ep[ep["weather"]]
+bad = w["bad_at_start"].astype(str).eq("True")
+interp = w[bad & w["R"].notna()]
+out["sample"] = {"weather_programs": len(w), "adverse_weather_near_start": int(bad.sum()),
+                 "sustained_recovery": len(interp),
+                 "recorded_end_before_start": int((interp["actual_end"] < interp["start"]).sum())}
+
+# Attributable delay: share from R, share after confirmation (R + 60 min), leave one airport out
+p = pd.read_csv(RES / "attributable_delay_relapse_taf" / "placebo_episodes.csv")
+p = p[p["interpretable"]].copy()
+p["start"] = pd.to_datetime(p["start"], utc=True)
+curve = pd.read_csv(RES / "ground_stops_tradeoff" / "tradeoff_curve.csv")
+tot, post = p["gd_attr_min"].sum() / 60, p["post_attr_min"].sum() / 60
+first_hour = float(curve.loc[curve["wait_min"] == 60, "attr_delay_h"].iloc[0])
+bad_ids = interp.loc[interp["actual_end"] < interp["start"], ["ctl", "start"]]
+keep = ~p.set_index(["ctl", "start"]).index.isin(list(map(tuple, bad_ids.to_numpy())))
+out["delay"] = {
+    "adjusted_total_h": round(tot), "adjusted_from_R_h": round(post),
+    "share_from_R_pct": round(100 * post / tot, 1),
+    "share_from_R_ci": boot_ratio(p["post_attr_min"].to_numpy(), p["gd_attr_min"].to_numpy()),
+    "adjusted_first_hour_after_R_h": round(first_hour),
+    "adjusted_after_confirmation_h": round(post - first_hour),
+    "share_after_confirmation_pct": round(100 * (post - first_hour) / tot, 1),
+    "leave_one_airport_out_pct": {a: round(100 * p.loc[p["ctl"] != a, "post_attr_min"].sum()
+                                         / p.loc[p["ctl"] != a, "gd_attr_min"].sum(), 1) for a in sorted(p["ctl"].unique())},
+    "share_from_R_excluding_end_before_start_pct": round(100 * p.loc[keep, "post_attr_min"].sum() / p.loc[keep, "gd_attr_min"].sum(), 1),
+}
+
+# Weather after confirmation, by program status at confirmation
+active = interp["actual_end"] > interp["R"] + pd.Timedelta(minutes=60)
+k1, n1 = int(interp.loc[active, "relapse_R"].sum()), int(active.sum())
+k0, n0 = int(interp.loc[~active, "relapse_R"].sum()), int((~active).sum())
+out["relapse_at_confirmation"] = {
+    "all": {"k": k1 + k0, "n": n1 + n0, "pct": round(100 * (k1 + k0) / (n1 + n0), 1)},
+    "still_active": {"k": k1, "n": n1, "pct": round(100 * k1 / n1, 1), "wilson_ci": wilson(k1, n1)},
+    "already_ended": {"k": k0, "n": n0, "pct": round(100 * k0 / n0, 1), "wilson_ci": wilson(k0, n0)},
+}
+
+# Forecast information: AUC on the archived 2025 test predictions, with paired bootstrap differences
+t = pd.read_csv(RES / "attributable_delay_relapse_taf" / "taf_test_predictions.csv")
+y = t["y"].to_numpy()
+auc = {}
+for model in ("logit", "gbm"):
+    a0, a1 = roc_auc_score(y, t[f"metar_only_{model}"]), roc_auc_score(y, t[f"metar_taf_{model}"])
+    d = []
+    for _ in range(2000):
+        i = rng.integers(0, len(y), len(y))
+        if y[i].min() == y[i].max():
+            continue
+        d.append(roc_auc_score(y[i], t[f"metar_taf_{model}"].to_numpy()[i]) - roc_auc_score(y[i], t[f"metar_only_{model}"].to_numpy()[i]))
+    auc[model] = {"metar_only": round(a0, 3), "metar_taf": round(a1, 3), "difference": round(a1 - a0, 3),
+                  "difference_ci": [round(float(np.quantile(d, q)), 3) for q in (0.025, 0.975)]}
+out["auc_test_2025"] = {"n": len(y), **auc}
+
+print(json.dumps(out, indent=1))

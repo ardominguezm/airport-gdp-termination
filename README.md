@@ -1,6 +1,6 @@
 # When should an airport ground delay program end?
 
-Code, data and manuscript for the paper *When should an airport ground delay program end? Delay after weather recovery, relapse risk and forecast value in three years of U.S. air traffic*.
+Code and data for the paper *Weather recovery and ground delay program termination at eight U.S. airports*.
 
 We reconstruct every ground delay program (GDP) at eight major U.S. airports (ATL, BOS, EWR, JFK, LGA, ORD, PHL, SFO) from January 2023 to December 2025. The programs come from public FAA ATCSCC advisories and are linked to airport weather (METAR), terminal aerodrome forecasts (TAF) and BTS on-time flight records. Using these episodes, we measure four things:
 
@@ -22,8 +22,8 @@ Only public data are used.
 | `notebooks/supplementary/` | Two counterfactual cost models that failed validation; referred to in the Discussion |
 | `data/` | Reconstructed GDP episodes, 2023 to 2025, with a data dictionary |
 | `results/` | Outputs of notebooks 03 and 04 used in the paper |
-| `manuscript/` | LaTeX source (Elsevier `elsarticle`) and vector figures |
 | `scripts/figures_gdp_paper.py` | Figure code used by notebook 05 |
+| `scripts/revision_checks.py` | Recomputes the summary figures reported in the paper from the files in `data/` and `results/` |
 | `docs/analysis_log.md` | Decision rules fixed before each analysis was run |
 
 ## Reproducing the results
@@ -36,6 +36,13 @@ The notebooks are self-contained: each one embeds the exact version of `src/` wi
 4. `04_ground_stops_and_tradeoff.ipynb` parses the ground stops issued after cancellation and builds the termination trade-off curve.
 5. `05_figures.ipynb` draws the manuscript figures from the summaries embedded in it, with no download.
 
+The summary figures reported in the paper (sample sizes, delay shares, relapse by program status, and test-year AUCs with paired bootstrap intervals) can be checked without Colab:
+
+```
+pip install numpy pandas scikit-learn
+python scripts/revision_checks.py
+```
+
 ## Data sources
 
 - FAA ATCSCC advisory database: https://www.fly.faa.gov/adv/adv_list
@@ -44,4 +51,4 @@ The notebooks are self-contained: each one embeds the exact version of `src/` wi
 
 ## Citation
 
-Domínguez-Monterroza, A.R. When should an airport ground delay program end? Delay after weather recovery, relapse risk and forecast value in three years of U.S. air traffic. Manuscript under review.
+Domínguez-Monterroza, A.R. Weather recovery and ground delay program termination at eight U.S. airports. Manuscript under review.
