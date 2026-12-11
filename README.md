@@ -1,6 +1,6 @@
 # Weather recovery and ground delay program termination
 
-Code and data for the paper *Weather recovery and ground delay program termination at eight U.S. airports*.
+Code and data for the paper *Ground delay program termination under weather uncertainty: An empirical analysis of eight U.S. airports*.
 
 We reconstruct every ground delay program (GDP) at eight major U.S. airports (ATL, BOS, EWR, JFK, LGA, ORD, PHL, SFO) from January 2023 to December 2025. The programs come from public FAA ATCSCC advisories and are linked to airport weather (METAR), terminal aerodrome forecasts (TAF) and BTS on-time flight records. Using these episodes, we measure four things:
 
@@ -23,6 +23,7 @@ Only public data are used.
 | `data/` | Reconstructed GDP episodes, 2023 to 2025, with a data dictionary |
 | `results/` | Outputs of notebooks 03, 04, 06 and 07 used in the paper |
 | `scripts/figures_gdp_paper.py` | Figure code used by notebook 05 |
+| `scripts/figures_manuscript.py` | Draws the manuscript figures from the files in `data/` and `results/` |
 | `scripts/revision_checks.py` | Recomputes the summary figures reported in the paper from the files in `data/` and `results/` |
 | `docs/analysis_log.md` | Decision rules fixed before each analysis was run |
 
@@ -53,4 +54,4 @@ python scripts/revision_checks.py
 
 ## Citation
 
-Domínguez-Monterroza, A.R. Weather recovery and ground delay program termination at eight U.S. airports. Manuscript under review.
+Domínguez-Monterroza, A.R. Ground delay program termination under weather uncertainty: An empirical analysis of eight U.S. airports. Manuscript under review.
