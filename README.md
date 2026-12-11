@@ -38,7 +38,7 @@ The notebooks are self-contained: each one embeds the exact version of `src/` wi
 6. `06_delay_elapsed_after_confirmation.ipynb` counts only the minutes of departure delay that elapsed after recovery onset and after its confirmation.
 7. `07_robustness_and_extended_analyses.ipynb` rebuilds the flight records with carrier, distance and taxi-out, refines the assignment of flights to programs, reports every delay share with a single truncation rule, compares the baseline with a gradient-boosted model, and adds the concentration, same-population cancellation, program-status and temporal-validation analyses.
 
-The summary figures reported in the paper (sample sizes, delay shares, delay elapsed after confirmation, relapse by program status, and test-year AUCs with paired bootstrap intervals) can be checked without Colab:
+The summary figures reported in the paper (sample sizes, delay shares, delay elapsed after confirmation, relapse by program status, test-year AUCs with paired bootstrap intervals, and the robustness and extended analyses of notebook 07) can be checked without Colab:
 
 ```
 pip install numpy pandas scikit-learn

@@ -99,3 +99,25 @@ out["delay_elapsed"] = {k: ws[k] for k in ("after_R", "after_C", "programs_activ
                                              "by_airport_attr_share_after_C", "by_type_attr_share_after_C")}
 
 print(json.dumps(out, indent=1, default=float))
+
+# Extended analyses (notebook 07): delay shares with a single truncation rule, robustness and new analyses
+ext = json.loads((RES / "extended_analyses" / "extended_analyses.json").read_text())
+ds = ext["delay_shares"]
+pick = lambda b: {k: {"observed_pct": round(b[k]["share_observed"]["pct"], 1),
+                      "positive_excess_pct": round(b[k]["share_positive_excess"]["pct"], 1),
+                      "positive_excess_ci": [round(x, 1) for x in b[k]["share_positive_excess"]["ci"]]}
+                  for k in ("departing_from_R", "elapsed_after_R", "elapsed_after_C")}
+out["extended"] = {
+    "flight_assignment": ds["counts"],
+    "main_selection": {"episodes": ds["flight_sets"]["main"]["episodes"], "flights": ds["flight_sets"]["main"]["flights"],
+                       **pick(ds["flight_sets"]["main"])},
+    "original_selection": pick(ds["flight_sets"]["original_selection"]),
+    "runway_proxy_after_C_pct": round(ds["runway_proxy"]["elapsed_after_C"]["share_positive_excess"]["pct"], 1),
+    "gbm_baseline_after_C_pct": round(ext["baseline_gbm"]["shares"]["elapsed_after_C"]["share_positive_excess"]["pct"], 1),
+    "concentration_after_C": {k: ext["concentration"]["after_C"][k] for k in ("episodes_for_50pct", "share_top_10pct_episodes", "drop_top")},
+    "status_odds_ratio_adjusted": {k: ext["status_at_confirmation"]["models"]["plus_weather_taf"][k] for k in ("odds_ratio", "or_ci", "p_cluster")},
+    "restriction_6h_given_adverse_vs_not": [ext["cancellation_contingency"]["6h"]["restriction_given_adverse"],
+                                           ext["cancellation_contingency"]["6h"]["restriction_given_no_adverse"]],
+    "taf_auc": {k: {m: v[f"auc_{m}"] for m in ("logit", "gbm")} for k, v in ext["taf_validation"].items()},
+}
+print(json.dumps(out["extended"], indent=1, default=float))
