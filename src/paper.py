@@ -734,9 +734,12 @@ def scope_from_advisory(text):
     if m:
         scope = m.group(1).strip()
     nm = None
+    m = re.fullmatch(r"\(?(\d{3,4})\)?\s*(?:NM)?", scope or "")
+    if m:  # distance-based scope: the DEP SCOPE line holds only a distance in nautical miles
+        nm = float(m.group(1))
     for line in (fac or "", scope or ""):
         m = re.search(r"(\d{3,4})\s*NM\b", line)
-        if m:
+        if nm is None and m:
             nm = float(m.group(1))
             break
     if nm is None:

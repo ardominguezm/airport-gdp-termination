@@ -166,3 +166,8 @@ def test_scope_parser():
     txt = "CTL ELEMENT: EWR\nDEP FACILITIES INCLUDED: (MANUAL) ZOB ZID ZDC\nDEP SCOPE: 1000NM\n"
     s = P.scope_from_advisory(txt)
     assert s["scope_nm"] == 1000 and "ZOB" in s["scope_facilities"]
+
+
+def test_scope_parser_bare_distance():
+    assert P.scope_from_advisory("DEP SCOPE: 1425\n")["scope_nm"] == 1425
+    assert P.scope_from_advisory("DEP SCOPE: (ALL+CZY_AP) ZLA ZAU ZNY\n")["scope_nm"] is None
