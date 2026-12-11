@@ -16,12 +16,12 @@ Only public data are used.
 | Path | Content |
 |---|---|
 | `src/gdp.py` | Advisory parsing, episode reconstruction, METAR/TAF features, flight linkage, recovery and relapse definitions |
-| `src/paper.py` | Non-GDP baseline and attributable delay, Kaplan-Meier relapse curves, TAF reliability, ground stops after cancellation, trade-off curve |
+| `src/paper.py` | Non-GDP baseline and attributable delay, Kaplan-Meier relapse curves, TAF reliability, ground stops after cancellation, trade-off curve, flight-to-program assignment, alternative baseline, concentration, cancellation outcomes and program-status models |
 | `tests/` | Unit tests on synthetic fixtures and real advisory layouts (`python -m pytest tests`) |
 | `notebooks/` | Colab notebooks that reproduce the results, in run order (below) |
 | `notebooks/supplementary/` | Two counterfactual cost models that failed validation; referred to in the Discussion |
 | `data/` | Reconstructed GDP episodes, 2023 to 2025, with a data dictionary |
-| `results/` | Outputs of notebooks 03, 04 and 06 used in the paper |
+| `results/` | Outputs of notebooks 03, 04, 06 and 07 used in the paper |
 | `scripts/figures_gdp_paper.py` | Figure code used by notebook 05 |
 | `scripts/revision_checks.py` | Recomputes the summary figures reported in the paper from the files in `data/` and `results/` |
 | `docs/analysis_log.md` | Decision rules fixed before each analysis was run |
@@ -36,6 +36,7 @@ The notebooks are self-contained: each one embeds the exact version of `src/` wi
 4. `04_ground_stops_and_tradeoff.ipynb` parses the ground stops issued after cancellation and builds the termination trade-off curve.
 5. `05_figures.ipynb` draws the manuscript figures from the summaries embedded in it, with no download.
 6. `06_delay_elapsed_after_confirmation.ipynb` counts only the minutes of departure delay that elapsed after recovery onset and after its confirmation.
+7. `07_robustness_and_extended_analyses.ipynb` rebuilds the flight records with carrier, distance and taxi-out, refines the assignment of flights to programs, reports every delay share with a single truncation rule, compares the baseline with a gradient-boosted model, and adds the concentration, same-population cancellation, program-status and temporal-validation analyses.
 
 The summary figures reported in the paper (sample sizes, delay shares, delay elapsed after confirmation, relapse by program status, and test-year AUCs with paired bootstrap intervals) can be checked without Colab:
 

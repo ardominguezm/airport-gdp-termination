@@ -115,3 +115,54 @@ def test_waiting_after_confirmation():
     # a flight scheduled at 18:00 departing at 18:40 has 40 min of delay; with C = 20:00 none of it is after C
     s = P.waiting_summary(wt, B=50)
     assert s["after_C"]["share_of_total_delay"]["pct"] <= s["after_R"]["share_of_total_delay"]["pct"]
+
+
+def _two_flights():
+    """Two flights of one program, confirmation at 15:00: flight 1 scheduled 15:00, departs 16:00, baseline 10 min;
+    flight 2 scheduled 14:00, departs 14:05, baseline 15 min."""
+    R = UTC("2024-06-10 14:00")
+    w = pd.DataFrame([{"ctl": "EWR", "start": UTC("2024-06-10 12:00"), "actual_end": UTC("2024-06-10 18:00"),
+                       "R": R, "interpretable": True}])
+    f = pd.DataFrame({"eid": [0, 0], "sched_dep": [UTC("2024-06-10 15:00"), UTC("2024-06-10 14:00")],
+                      "act_dep": [UTC("2024-06-10 16:00"), UTC("2024-06-10 14:05")], "b": [10.0, 15.0]})
+    f["end"], f["R"] = w["actual_end"].iloc[0], R
+    return w, f
+
+
+def test_positive_excess_share_is_bounded():
+    w, f = _two_flights()
+    t = P.episode_delay_table(w, f)
+    assert t["net"].sum() == 40 and t["pos"].sum() == 50 and t["elC_adj"].sum() == 50
+    blk = P.share_block(t)["elapsed_after_C"]
+    assert abs(blk["ratio_to_net_excess"]["pct"] - 125.0) < 1e-9
+    assert abs(blk["share_positive_excess"]["pct"] - 100.0) < 1e-9
+    assert abs(blk["share_observed"]["pct"] - 60 / 65 * 100) < 1e-9
+
+
+def test_delay_counted_up_to_program_end():
+    w, f = _two_flights()
+    f.loc[0, "act_dep"] = UTC("2024-06-10 19:00")          # departs one hour after the program ended
+    dP, elC = P.delay_measures(f, f["R"] + pd.Timedelta(minutes=60))
+    assert dP[0] == 180 and elC[0] == 180                   # 15:00 to 18:00 counted, 18:00 to 19:00 not
+
+
+def test_assignment_flags_duplicates_and_airborne():
+    s1, e1 = UTC("2024-06-10 12:00"), UTC("2024-06-10 15:00")
+    s2, e2 = UTC("2024-06-10 16:00"), UTC("2024-06-10 20:00")
+    epw = pd.DataFrame([{"ctl": "EWR", "start": s1, "issue_utc": s1, "actual_end": e1, "planned_end_at_end": UTC("2024-06-10 17:00"),
+                         "weather": True, "R": pd.NaT, "bad_at_start": False},
+                        {"ctl": "EWR", "start": s2, "issue_utc": s2, "actual_end": e2, "planned_end_at_end": e2,
+                         "weather": True, "R": pd.NaT, "bad_at_start": False}])
+    fl = pd.DataFrame({"dest": "EWR", "cancelled": 0,
+                       "sched_arr": [UTC("2024-06-10 13:00"), UTC("2024-06-10 16:30")],
+                       "act_dep": [UTC("2024-06-10 11:00"), UTC("2024-06-10 15:30")]})
+    w, pf = P.assign_program_flights(epw, fl)
+    assert len(pf) == 3                                     # the 16:30 arrival falls in both planned windows
+    assert pf.loc[pf["fid"] == 0, "airborne_at_issue"].item()
+    assert pf["duplicate"].sum() == 1 and pf.loc[pf["duplicate"], "eid"].item() == 1
+
+
+def test_scope_parser():
+    txt = "CTL ELEMENT: EWR\nDEP FACILITIES INCLUDED: (MANUAL) ZOB ZID ZDC\nDEP SCOPE: 1000NM\n"
+    s = P.scope_from_advisory(txt)
+    assert s["scope_nm"] == 1000 and "ZOB" in s["scope_facilities"]

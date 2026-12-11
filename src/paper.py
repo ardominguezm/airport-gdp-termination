@@ -667,3 +667,583 @@ def waiting_summary(wt, B=2000, seed=11):
     out["by_type_attr_share_after_C"] = {a: round(100 * g["elapsed_after_C_attr_min"].sum() / g["gd_attr_min"].sum(), 1)
                                          for a, g in wt.groupby("wx_type") if g["gd_attr_min"].sum() > 0}
     return out
+
+
+# ============================================================================= notebook 07
+# Extended flight records, flight-to-program assignment, consistent delay shares, alternative baseline,
+# concentration, same-population cancellation outcomes, program status model, temporal validation and
+# the counts behind the tables and figures. Definitions recorded in docs/analysis_log.md (notebook 07).
+
+BTS_EXTRA = {"Reporting_Airline": "carrier", "Tail_Number": "tail", "Distance": "distance_mi", "DayOfWeek": "dow",
+             "TaxiOut": "taxi_out", "CarrierDelay": "carrier_delay", "WeatherDelay": "weather_delay",
+             "SecurityDelay": "security_delay", "LateAircraftDelay": "late_aircraft_delay"}
+SHARE_B = 2000
+SHARE_SEED = 11
+CONC_DROP = (0.01, 0.05, 0.10)
+CONT_HORIZONS_H = (2, 4, 6)
+NM_PER_MI = 0.868976
+
+
+def read_bts_ext(path, dests):
+    """BTS on-time records for flights to `dests`, with the columns of gdp.read_bts plus carrier, tail number,
+    distance, day of week, taxi-out time and the delay-cause fields. Missing optional columns are left as NaN."""
+    import re
+    import zipfile
+    import gdp
+    norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
+    with zipfile.ZipFile(path) as z:
+        member = [n for n in z.namelist() if n.lower().endswith(".csv")][0]
+        with z.open(member) as f:
+            header = pd.read_csv(f, nrows=0, encoding="utf-8-sig").columns
+        lut = {norm(c): c for c in header}
+        want = list(gdp.BTS_COLS) + list(BTS_EXTRA)
+        use = {lut[norm(c)]: c for c in want if norm(c) in lut}
+        missing = [c for c in gdp.BTS_COLS if c not in use.values()]
+        if missing:
+            raise ValueError(f"missing BTS columns: {missing}")
+        with z.open(member) as f:
+            df = pd.read_csv(f, usecols=list(use), dtype=str, encoding="utf-8-sig").rename(columns=use)
+    df = df[df["Dest"].isin(dests)].reset_index(drop=True)
+    for c in BTS_EXTRA:
+        if c not in df:
+            df[c] = np.nan
+    out = []
+    for dest, g in df.groupby("Dest", sort=False):
+        base = gdp.flights_utc(g)
+        if base.empty:
+            continue
+        base = base.reset_index(drop=True)
+        ext = g.reset_index(drop=True)
+        for c, new in BTS_EXTRA.items():
+            base[new] = ext[c].to_numpy() if c in ("Reporting_Airline", "Tail_Number") else \
+                pd.to_numeric(ext[c], errors="coerce").to_numpy()
+        out.append(base)
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
+def scope_from_advisory(text):
+    """Departure scope of a GDP advisory: included facilities and, when stated, a distance limit in nautical miles."""
+    import re
+    t = str(text).upper()
+    fac = None
+    m = re.search(r"DEP(?:ARTURE)?\s+FACILITIES\s+INCLUDED:\s*([^\n]*)", t)
+    if m:
+        fac = m.group(1).strip()
+    scope = None
+    m = re.search(r"DEP(?:ARTURE)?\s+SCOPE:\s*([^\n]*)", t)
+    if m:
+        scope = m.group(1).strip()
+    nm = None
+    for line in (fac or "", scope or ""):
+        m = re.search(r"(\d{3,4})\s*NM\b", line)
+        if m:
+            nm = float(m.group(1))
+            break
+    if nm is None:
+        m = re.search(r"DISTANCE[^\n]{0,20}?(\d{3,4})\s*NM\b", t)
+        if m:
+            nm = float(m.group(1))
+    return {"scope_facilities": fac, "scope_text": scope, "scope_nm": nm}
+
+
+def episode_scopes(ep, adv, adv_dir, html_text):
+    """Scope of the first program advisory of each episode (matched on airport and signature time)."""
+    from pathlib import Path
+    a = adv[~adv["kind"].isin(["cnx", "proposed"])].copy()
+    a["sig_utc"] = pd.to_datetime(a["sig_utc"], utc=True)
+    rows = []
+    for e in ep[ep["issue_utc"].notna()].to_dict("records"):
+        m = a[(a["ctl"] == e["ctl"]) & (a["sig_utc"] == e["issue_utc"])]
+        rec = {"ctl": e["ctl"], "start": e["start"], "scope_facilities": None, "scope_text": None, "scope_nm": np.nan}
+        if len(m):
+            r = m.iloc[0]
+            p = Path(adv_dir) / f"{pd.Timestamp(r['day']):%Y%m%d}_{int(r['advn']):03d}.html"
+            if p.exists():
+                rec.update(scope_from_advisory(html_text(p.read_text(errors="replace"))))
+        rows.append(rec)
+    return pd.DataFrame(rows)
+
+
+def assign_program_flights(epw, flights, scopes=None):
+    """One row per (episode, flight) for weather programs. A flight belongs to a program when it was scheduled to
+    arrive within [start, planned end] and was not cancelled. Flags: departed after the program ended, departed
+    before the program was issued (airborne at implementation), outside a stated distance scope, and assigned to an
+    earlier overlapping program (kept only in the earliest one)."""
+    fl = flights[(flights["cancelled"] == 0) & flights["sched_arr"].notna() & flights["act_dep"].notna()]
+    w = epw[epw["weather"] & epw["start"].notna()].sort_values(["ctl", "start"]).reset_index(drop=True)
+    if scopes is not None and len(scopes):
+        w = w.merge(scopes[["ctl", "start", "scope_nm"]], on=["ctl", "start"], how="left")
+    else:
+        w["scope_nm"] = np.nan
+    w["interpretable"] = w["R"].notna() & w["bad_at_start"].astype("boolean").fillna(False).astype(bool)
+    parts = []
+    for eid, e in enumerate(w.to_dict("records")):
+        m = (fl["dest"] == e["ctl"]) & (fl["sched_arr"] >= e["start"]) & (fl["sched_arr"] <= e["planned_end_at_end"])
+        f = fl[m]
+        if f.empty:
+            continue
+        g = pd.DataFrame({"eid": eid, "fid": f.index.to_numpy()})
+        g["after_end"] = (f["act_dep"] > e["actual_end"]).to_numpy()
+        issue = e.get("issue_utc") if pd.notna(e.get("issue_utc")) else e["start"]
+        g["airborne_at_issue"] = (f["act_dep"] < issue).to_numpy()
+        if pd.notna(e.get("scope_nm")) and "distance_mi" in f:
+            g["out_of_scope"] = (f["distance_mi"] * NM_PER_MI > e["scope_nm"]).fillna(False).to_numpy()
+        else:
+            g["out_of_scope"] = False
+        parts.append(g)
+    pf = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(
+        columns=["eid", "fid", "after_end", "airborne_at_issue", "out_of_scope"])
+    first = pf.groupby("fid")["eid"].transform("min")
+    pf["duplicate"] = pf["eid"] != first
+    return w, pf
+
+
+def _flight_frame(w, pf, flights, fine, coarse, tz, taxi_med=None):
+    f = flights.loc[pf["fid"]].reset_index(drop=True)
+    f = attach_baseline(f, fine, coarse, tz)
+    for c in ("eid", "after_end", "airborne_at_issue", "out_of_scope", "duplicate"):
+        f[c] = pf[c].to_numpy()
+    e = w.loc[f["eid"]].reset_index(drop=True)
+    f["end"] = e["actual_end"]
+    f["R"] = e["R"]
+    f["b"] = f["base"].fillna(0).to_numpy()
+    f["b_nas"] = f["base_nas"].fillna(0).to_numpy()
+    if taxi_med is not None and "taxi_out" in f:
+        key = f["origin"].astype(str) + "|" + f["sched_dep"].dt.strftime("%Y-%m")
+        med = key.map(taxi_med)
+        f["rwy_shift"] = (f["taxi_out"] - med).to_numpy()
+    return f
+
+
+def delay_measures(f, T, end_col="end", shift=None):
+    """Per-flight quantities for one reference time T (array or scalar, UTC). Delay is counted up to the program end:
+    d_P = max(0, min(a, end) - s); elapsed after T: max(0, min(a, end) - max(s, T)). With `shift`, the actual
+    departure is moved by that many minutes (runway proxy: actual minus typical taxi-out)."""
+    s = f["sched_dep"]
+    a = f["act_dep"] if shift is None else f["act_dep"] + pd.to_timedelta(np.nan_to_num(shift), unit="m")
+    end = f[end_col]
+    a_p = a.where(a <= end, end)
+    dP = ((a_p - s).dt.total_seconds() / 60).clip(lower=0).to_numpy()
+    T = pd.Series(pd.to_datetime(T, utc=True), index=f.index) if not np.isscalar(T) else pd.Series(T, index=f.index)
+    start_el = s.where(s >= T, T)
+    el = ((a_p - start_el).dt.total_seconds() / 60).clip(lower=0).to_numpy()
+    el = np.minimum(el, dP)
+    return dP, el
+
+
+def _boot_idx(n, B=SHARE_B, seed=SHARE_SEED):
+    return np.random.default_rng(seed).integers(0, n, (B, n))
+
+
+def _share(num_e, den_e, idx):
+    num_e, den_e = np.asarray(num_e, float), np.asarray(den_e, float)
+    r = num_e[idx].sum(1) / den_e[idx].sum(1)
+    return {"pct": float(100 * num_e.sum() / den_e.sum()) if den_e.sum() else None,
+            "ci": [float(100 * np.quantile(r, q)) for q in (0.025, 0.975)]}
+
+
+def episode_delay_table(w, f, confirm_min=60, mask=None, shift=None, b_col="b"):
+    """Per-episode sums for one flight set (mask) and one baseline column."""
+    g = f if mask is None else f[mask]
+    g = g[g["eid"].isin(w.index[w["interpretable"]])].copy()
+    if shift is not None:
+        shift = np.asarray(pd.Series(shift, index=f.index).loc[g.index], float)
+    R = g["R"]
+    C = R + pd.Timedelta(minutes=confirm_min)
+    dP, elR = delay_measures(g, R, shift=shift)
+    _, elC = delay_measures(g, C, shift=shift)
+    b = g[b_col].to_numpy()
+    a = g["act_dep"] if shift is None else g["act_dep"] + pd.to_timedelta(np.nan_to_num(shift), unit="m")
+    depR = (a >= R).to_numpy() & (a <= g["end"]).to_numpy()
+    g = g.assign(dP=dP, elR=elR, elC=elC,
+                 net=dP - b, pos=np.maximum(dP - b, 0),
+                 elR_adj=np.maximum(elR - b, 0), elC_adj=np.maximum(elC - b, 0),
+                 depR_net=np.where(depR, dP - b, 0.0), depR_pos=np.where(depR, np.maximum(dP - b, 0), 0.0),
+                 depR_obs=np.where(depR, dP, 0.0), n_elC=(elC > 0).astype(int), n_elR=(elR > 0).astype(int),
+                 n_depR=depR.astype(int))
+    cols = ["dP", "elR", "elC", "net", "pos", "elR_adj", "elC_adj", "depR_net", "depR_pos", "depR_obs",
+            "n_elC", "n_elR", "n_depR"]
+    t = g.groupby("eid")[cols].sum()
+    t["n_flights"] = g.groupby("eid").size()
+    t = t.reindex(w.index[w["interpretable"]]).fillna(0)
+    return t
+
+
+def share_block(t):
+    """Observed share, current net-excess ratio and positive-excess share for the three timing measures."""
+    idx = _boot_idx(len(t))
+    out = {"episodes": int(len(t)), "flights": int(t["n_flights"].sum()),
+           "total_delay_h": float(t["dP"].sum() / 60), "net_excess_h": float(t["net"].sum() / 60),
+           "positive_excess_h": float(t["pos"].sum() / 60)}
+    for tag, obs, adj, n in (("departing_from_R", "depR_obs", None, "n_depR"), ("elapsed_after_R", "elR", "elR_adj", "n_elR"),
+                             ("elapsed_after_C", "elC", "elC_adj", "n_elC")):
+        blk = {"flights": int(t[n].sum()), "episodes": int((t[n] > 0).sum()),
+               "observed_h": float(t[obs].sum() / 60), "share_observed": _share(t[obs], t["dP"], idx)}
+        if tag == "departing_from_R":
+            blk["share_net_excess"] = _share(t["depR_net"], t["net"], idx)
+            blk["share_positive_excess"] = _share(t["depR_pos"], t["pos"], idx)
+            blk["positive_excess_h"] = float(t["depR_pos"].sum() / 60)
+        else:
+            blk["ratio_to_net_excess"] = _share(t[adj], t["net"], idx)
+            blk["share_positive_excess"] = _share(t[adj], t["pos"], idx)
+            blk["positive_excess_h"] = float(t[adj].sum() / 60)
+            s = t[adj].to_numpy()[idx].sum(1) / 60
+            blk["positive_excess_h_ci"] = [float(np.quantile(s, q)) for q in (0.025, 0.975)]
+        out[tag] = blk
+    return out
+
+
+def flight_set_masks(f):
+    clean = ~f["airborne_at_issue"] & ~f["duplicate"] & ~f["out_of_scope"]
+    return {"original_selection": ~f["after_end"],
+            "main": clean,
+            "main_departed_by_end": clean & ~f["after_end"]}
+
+
+def delay_share_suite(w, f, extra_baselines=(), shift_col="rwy_shift"):
+    """All delay-share blocks: flight-set variants, NAS-limited variant, runway proxy and alternative baselines."""
+    masks = flight_set_masks(f)
+    out = {"flight_sets": {}, "counts": {
+        "assigned_flights": int(len(f)), "departed_after_end": int(f["after_end"].sum()),
+        "airborne_at_issue": int(f["airborne_at_issue"].sum()), "duplicates": int(f["duplicate"].sum()),
+        "out_of_distance_scope": int(f["out_of_scope"].sum())}}
+    for name, m in masks.items():
+        out["flight_sets"][name] = share_block(episode_delay_table(w, f, mask=m))
+    m = masks["main"]
+    if shift_col in f and f[shift_col].notna().any():
+        out["runway_proxy"] = share_block(episode_delay_table(w, f, mask=m & f[shift_col].notna(), shift=f[shift_col]))
+    for bcol in extra_baselines:
+        out[f"baseline_{bcol}"] = share_block(episode_delay_table(w, f, mask=m, b_col=bcol))
+    return out
+
+
+def nas_diagnostics(f, mask):
+    g = f[mask]
+    dep = g["dep_delay"].clip(lower=0)
+    has_cause = g["nas_delay"].notna() | (g["arr_delay"] >= 15)
+    return {"flights": int(len(g)), "with_departure_delay": int((dep > 0).sum()),
+            "delayed_without_cause_fields": int(((dep > 0) & ~has_cause).sum()),
+            "delayed_15_plus_arriving_under_15": int(((dep >= 15) & (g["arr_delay"] < 15)).sum()),
+            "share_of_departure_delay_on_flights_without_cause_fields": float(dep[~has_cause].sum() / dep.sum()) if dep.sum() else None}
+
+
+# ----------------------------------------------------------------------------- alternative baseline
+def baseline_features(df, tz):
+    X = pd.DataFrame(index=df.index)
+    X["hour"] = _hours(df, tz).astype(float)
+    X["dow"] = pd.to_numeric(df.get("dow"), errors="coerce") if "dow" in df else df["sched_arr"].dt.dayofweek + 1.0
+    X["month"] = df["sched_arr"].dt.month.astype(float)
+    X["year"] = df["sched_arr"].dt.year.astype(float)
+    X["block_min"] = (df["sched_arr"] - df["sched_dep"]).dt.total_seconds() / 60
+    X["distance_mi"] = pd.to_numeric(df["distance_mi"], errors="coerce") if "distance_mi" in df else np.nan
+    for c in ("dest", "origin", "carrier"):
+        X[c] = df[c].astype(str) if c in df else "NA"
+    return X
+
+
+def _encode_cats(X, cats, levels=None, max_levels=250):
+    X = X.copy()
+    levels = levels or {}
+    for c in cats:
+        if c not in levels:
+            vc = X[c].value_counts()
+            levels[c] = list(vc.index[:max_levels])
+        lut = {v: i for i, v in enumerate(levels[c])}
+        X[c] = X[c].map(lut).fillna(len(levels[c])).astype(float)
+    return X, levels
+
+
+def fit_baseline_gbm(pool, tz, seed=7, max_iter=400, n_folds=5):
+    """Gradient-boosted regression of truncated departure delay on destination, origin, carrier, local hour, day of
+    week, month, year, scheduled block time and distance, fitted on the comparison flights. Returns the fitted model,
+    the category levels and an out-of-fold comparison with the cell-mean baseline (folds by calendar week)."""
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    cats = ["dest", "origin", "carrier"]
+    y = pool["dep_delay"].clip(lower=0).to_numpy(float)
+    X0 = baseline_features(pool, tz)
+    X, levels = _encode_cats(X0, cats)
+    mk = lambda: HistGradientBoostingRegressor(max_iter=max_iter, learning_rate=0.08, max_leaf_nodes=63,
+                                               min_samples_leaf=200, categorical_features=[X.columns.get_loc(c) for c in cats],
+                                               random_state=seed)
+    week = pool["sched_arr"].dt.tz_convert(None).dt.to_period("W").astype(str)
+    fold = pd.Series(pd.factorize(week)[0] % n_folds, index=pool.index).to_numpy()
+    p_gbm, p_cell = np.zeros(len(y)), np.zeros(len(y))
+    for k in range(n_folds):
+        tr, te = fold != k, fold == k
+        m = mk().fit(X[tr], y[tr])
+        p_gbm[te] = m.predict(X[te])
+        fine, coarse = baseline_table(pool[tr], tz)
+        pc = attach_baseline(pool[te], fine, coarse, tz)
+        p_cell[te] = pc["base"].fillna(np.nanmean(y[tr])).to_numpy()
+    def stats(p):
+        return {"mae": float(np.mean(np.abs(y - p))), "rmse": float(np.sqrt(np.mean((y - p) ** 2))),
+                "r2": float(1 - np.sum((y - p) ** 2) / np.sum((y - y.mean()) ** 2))}
+    model = mk().fit(X, y)
+    return model, levels, {"n_pool": int(len(y)), "folds": n_folds, "cell_mean": stats(p_cell), "gbm": stats(p_gbm)}
+
+
+def predict_baseline_gbm(model, levels, f, tz):
+    X, _ = _encode_cats(baseline_features(f, tz), ["dest", "origin", "carrier"], levels=levels)
+    return np.clip(model.predict(X), 0, None)
+
+
+# ----------------------------------------------------------------------------- concentration
+def concentration(w, t, adj_col="elC_adj", den_col="pos", drops=CONC_DROP):
+    """How much of the positive-excess delay after confirmation is carried by the largest episodes."""
+    x = t[adj_col].to_numpy(float)
+    den = t[den_col].to_numpy(float)
+    order = np.argsort(-x)
+    cum = np.cumsum(x[order]) / x.sum() if x.sum() else np.zeros(len(x))
+    out = {"episodes": int(len(x)), "episodes_with_delay_after_C": int((x > 0).sum()),
+           "episodes_for_50pct": int(np.searchsorted(cum, 0.5) + 1), "episodes_for_80pct": int(np.searchsorted(cum, 0.8) + 1),
+           "share_top_10pct_episodes": float(cum[max(int(np.ceil(0.1 * len(x))) - 1, 0)]) if len(x) else None,
+           "pooled_share_pct": float(100 * x.sum() / den.sum()), "drop_top": {}}
+    for q in drops:
+        k = int(np.ceil(q * len(x)))
+        keep = np.ones(len(x), bool)
+        keep[order[:k]] = False
+        out["drop_top"][f"{int(q * 100)}pct"] = {"dropped": k, "share_pct": float(100 * x[keep].sum() / den[keep].sum())}
+    per = np.where(den > 0, x / np.where(den > 0, den, 1), np.nan)
+    out["episode_share_mean_pct"] = float(100 * np.nanmean(per))
+    out["episode_share_quantiles_pct"] = {str(q): float(100 * np.nanquantile(per, q)) for q in (0.25, 0.5, 0.75, 0.9)}
+    out["episode_delay_after_C_h_quantiles"] = {str(q): float(np.quantile(x, q) / 60) for q in (0.5, 0.75, 0.9, 0.99)}
+    return out
+
+
+def top_episode_profile(w, t, adj_col="elC_adj", top_q=0.10, tz=None):
+    """Characteristics of the top episodes by delay after confirmation versus the rest."""
+    e = w.loc[t.index].copy()
+    e["x_h"] = t[adj_col].to_numpy() / 60
+    k = int(np.ceil(top_q * len(e)))
+    e["top"] = False
+    e.loc[e["x_h"].nlargest(k).index, "top"] = True
+    e["lag_after_C_h"] = (e["actual_end"] - e["R"]).dt.total_seconds() / 3600 - 1
+    e["n_flights"] = t["n_flights"].to_numpy()
+    if tz is not None:
+        e["hour_C_local"] = [((r + pd.Timedelta(minutes=60)).tz_convert(tz.get(a, "UTC")).hour)
+                             for r, a in zip(e["R"], e["ctl"])]
+    e["season"] = e["start"].dt.month.map(lambda m: "summer" if m in (6, 7, 8) else "winter" if m in (12, 1, 2)
+                                          else "spring" if m in (3, 4, 5) else "autumn")
+    num = ["x_h", "duration_h", "slack_h", "lag_after_C_h", "n_flights"] + (["hour_C_local"] if tz is not None else [])
+    prof = {"k_top": k, "numeric_median": {g: {c: float(e.loc[e["top"] == (g == "top"), c].median()) for c in num}
+                                            for g in ("top", "rest")}}
+    for c in ("ctl", "wx_type", "season"):
+        prof[c] = {g: e.loc[e["top"] == (g == "top"), c].value_counts(normalize=True).round(3).to_dict() for g in ("top", "rest")}
+    prof["relapse_R_rate"] = {g: float(e.loc[e["top"] == (g == "top"), "relapse_R"].mean()) for g in ("top", "rest")}
+    return prof, e[["ctl", "start", "wx_type", "x_h", "top", "duration_h", "slack_h", "lag_after_C_h", "n_flights", "season"]]
+
+
+# ----------------------------------------------------------------------------- cancellation outcomes, one population
+def cancellation_contingency(epw, rein, metar, horizons_h=CONT_HORIZONS_H):
+    """For each cancelled weather program: weather state at cancellation (last observation in the previous 90 min),
+    adverse weather within h hours (split into persistence, i.e. adverse at cancellation, and reappearance, i.e.
+    favorable at cancellation and adverse later), and a new GDP or ground stop within h hours."""
+    w = epw[epw["weather"] & (epw["outcome"] == "cnx") & epw["start"].notna()]
+    w = w.merge(rein[["ctl", "start", "gdp_next_h", "gs_next_h"]], on=["ctl", "start"], how="inner")
+    rows = []
+    for e in w.to_dict("records"):
+        obs = metar.get(e["ctl"])
+        if obs is None:
+            continue
+        col = e.get("state", "good") if e.get("state", "good") in obs else "good"
+        t0 = e["actual_end"]
+        prev = obs[(obs["valid"] <= t0) & (obs["valid"] > t0 - pd.Timedelta(minutes=90))]
+        g0 = prev[col].astype("boolean").iloc[-1] if len(prev) else pd.NA
+        r = {"ctl": e["ctl"], "start": e["start"], "wx_type": e["wx_type"],
+             "favorable_at_cancellation": None if pd.isna(g0) else bool(g0)}
+        for h in horizons_h:
+            m = (obs["valid"] > t0) & (obs["valid"] <= t0 + pd.Timedelta(hours=h))
+            gd = obs.loc[m, col].astype("boolean")
+            r[f"adverse_{h}h"] = bool((~gd.fillna(True)).any()) if m.any() else None
+            r[f"restriction_{h}h"] = bool(min(e["gdp_next_h"], e["gs_next_h"]) <= h)
+            r[f"gdp_{h}h"] = bool(e["gdp_next_h"] <= h)
+            r[f"gs_{h}h"] = bool(e["gs_next_h"] <= h)
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def contingency_summary(c, horizons_h=CONT_HORIZONS_H):
+    from scipy.stats import fisher_exact
+    out = {"n": int(len(c)), "favorable_at_cancellation": int(c["favorable_at_cancellation"].fillna(False).sum()),
+           "adverse_at_cancellation": int((c["favorable_at_cancellation"] == False).sum()),  # noqa: E712
+           "state_unknown": int(c["favorable_at_cancellation"].isna().sum())}
+    for h in horizons_h:
+        d = c[c[f"adverse_{h}h"].notna()].copy()
+        adv = d[f"adverse_{h}h"].astype(bool)
+        res = d[f"restriction_{h}h"].astype(bool)
+        tab = pd.crosstab(adv, res).reindex(index=[False, True], columns=[False, True], fill_value=0)
+        orr, p = fisher_exact(tab.to_numpy())
+        cls = np.where(d["favorable_at_cancellation"] == False, "persistent",  # noqa: E712
+                       np.where(adv, "reappearing", "none"))
+        cls = np.where(d["favorable_at_cancellation"].isna(), "unknown", cls)
+        by = {k: {"n": int((cls == k).sum()), "restriction": int(res[cls == k].sum()),
+                  "rate": float(res[cls == k].mean()) if (cls == k).any() else None,
+                  "gdp": int(d.loc[cls == k, f"gdp_{h}h"].sum()), "ground_stop": int(d.loc[cls == k, f"gs_{h}h"].sum())}
+              for k in ("persistent", "reappearing", "none", "unknown")}
+        out[f"{h}h"] = {"n": int(len(d)),
+                        "table_adverse_x_restriction": {f"adverse={a}": {f"restriction={b}": int(tab.loc[a, b]) for b in (False, True)}
+                                                        for a in (False, True)},
+                        "restriction_given_adverse": float(res[adv].mean()) if adv.any() else None,
+                        "restriction_given_no_adverse": float(res[~adv].mean()) if (~adv).any() else None,
+                        "adverse_given_restriction": float(adv[res].mean()) if res.any() else None,
+                        "fisher_odds_ratio": float(orr), "fisher_p": float(p), "by_weather_class": by}
+    return out
+
+
+# ----------------------------------------------------------------------------- program status at confirmation
+def status_model_data(epw, metar, taf_groups, tz, confirm_min=60):
+    """One row per interpretable episode with known 2-h outcome after confirmation: program status at confirmation,
+    airport, type, season, local hour, METAR state and TAF features at confirmation."""
+    import gdp
+    w = epw[epw["weather"] & epw["start"].notna() & epw["R"].notna() &
+            epw["bad_at_start"].astype("boolean").fillna(False).astype(bool) & epw["relapse_R"].notna()]
+    rows = []
+    for e in w.to_dict("records"):
+        C = e["R"] + pd.Timedelta(minutes=confirm_min)
+        obs = metar.get(e["ctl"])
+        col = e.get("state", "good")
+        r = {"ctl": e["ctl"], "start": e["start"], "wx_type": e["wx_type"], "relapse": int(e["relapse_R"]),
+             "active_at_C": int(e["actual_end"] > C), "month": C.month,
+             "hour_C_local": C.tz_convert(tz.get(e["ctl"], "UTC")).hour, "day": C.strftime("%Y-%m-%d"),
+             "year": C.year}
+        if obs is not None:
+            o = obs.assign(good=obs[col] if col in obs else obs["good"])
+            r.update(gdp.state_features(o, C, e["start"]))
+        g = taf_groups.get(e["ctl"]) if taf_groups else None
+        r.update(gdp.taf_features(g, C) if g is not None else {k: np.nan for k in gdp.TAF_FEATURES})
+        rows.append(r)
+    d = pd.DataFrame(rows)
+    d["season"] = d["month"].map(lambda m: "summer" if m in (6, 7, 8) else "winter" if m in (12, 1, 2)
+                                 else "spring" if m in (3, 4, 5) else "autumn")
+    d["taf_missing"] = d["taf_bad_2h"].isna().astype(int)
+    for c in ("taf_bad_2h", "taf_tempo_bad_2h"):
+        d[c] = d[c].fillna(0.0)
+    d["taf_z_min_2h"] = d["taf_z_min_2h"].fillna(d["taf_z_min_2h"].median())
+    return d
+
+
+def status_models(d):
+    """Nested logistic regressions of the 2-h outcome on program status at confirmation, with standard errors
+    clustered by calendar day. Odds ratios for status, likelihood-ratio test of status given the other terms.
+    Terms without variation in the sample are dropped."""
+    import statsmodels.formula.api as smf
+    from scipy.stats import chi2
+    dd = d.dropna(subset=["z", "n_bad_3h", "ts_3h", "dz_1h"]).copy()
+    dd["sin_h"], dd["cos_h"] = np.sin(2 * np.pi * dd["hour_C_local"] / 24), np.cos(2 * np.pi * dd["hour_C_local"] / 24)
+    ok = lambda c: dd[c].nunique() > 1
+    cat = lambda cols: [f"C({c})" for c in cols if ok(c)]
+    num = lambda cols: [c for c in cols if ok(c)]
+    specs = {"unadjusted": [],
+             "airport_type_season": cat(["ctl", "wx_type", "season"]),
+             "plus_weather_taf": cat(["ctl", "wx_type", "season"]) + num(["z", "n_bad_3h", "ts_3h", "dz_1h", "taf_bad_2h",
+                                                                          "taf_tempo_bad_2h", "taf_z_min_2h", "taf_missing",
+                                                                          "sin_h", "cos_h"])}
+    out = {"n": int(len(dd)), "events": int(dd["relapse"].sum()),
+           "rate_active": float(dd.loc[dd["active_at_C"] == 1, "relapse"].mean()),
+           "rate_ended": float(dd.loc[dd["active_at_C"] == 0, "relapse"].mean()), "models": {}}
+    groups = pd.factorize(dd["day"])[0]
+    for name, terms in specs.items():
+        f = "relapse ~ " + " + ".join(["active_at_C"] + terms)
+        try:
+            m = smf.logit(f, data=dd).fit(disp=0, maxiter=200, cov_type="cluster", cov_kwds={"groups": groups})
+            b, se = m.params["active_at_C"], m.bse["active_at_C"]
+            r = {"terms": terms, "odds_ratio": float(np.exp(b)), "or_ci": [float(np.exp(b - 1.96 * se)), float(np.exp(b + 1.96 * se))],
+                 "p_cluster": float(m.pvalues["active_at_C"]), "pseudo_r2": float(m.prsquared)}
+            if terms:
+                m0 = smf.logit("relapse ~ " + " + ".join(terms), data=dd).fit(disp=0, maxiter=200)
+                lr = 2 * (m.llf - m0.llf)
+                r["lr_stat"], r["lr_p"] = float(lr), float(chi2.sf(lr, 1))
+        except Exception as exc:  # separation or singular design in small samples
+            r = {"terms": terms, "error": f"{type(exc).__name__}: {exc}"}
+        out["models"][name] = r
+    return out
+
+
+# ----------------------------------------------------------------------------- temporal validation of TAF models
+def relapse_predictions_years(ev, taf_features, train_years, test_year):
+    """As relapse_predictions, with explicit training years (hyperparameters unchanged)."""
+    sub = ev[ev["year"].isin(list(train_years) + [test_year])].reset_index(drop=True)
+    sub = sub.assign(year=np.where(sub["year"] == test_year, 9999, 0))
+    return relapse_predictions(sub, taf_features, test_year=9999)
+
+
+def taf_validation_summary(preds, B=SHARE_B, seed=2026):
+    from sklearn.metrics import roc_auc_score
+    y = preds["y"].to_numpy()
+    rng = np.random.default_rng(seed)
+    out = {"n_test": int(len(y)), "base_rate_test": float(y.mean()), "base_rate_train": float(preds["climatology"].iloc[0]),
+           **{k: v for k, v in taf_reliability_summary(preds).items() if k in ("brier_climatology", "models")}}
+    for model in ("logit", "gbm"):
+        p0, p1 = preds[f"metar_only_{model}"].to_numpy(), preds[f"metar_taf_{model}"].to_numpy()
+        a0, a1 = roc_auc_score(y, p0), roc_auc_score(y, p1)
+        d = []
+        for _ in range(B):
+            i = rng.integers(0, len(y), len(y))
+            if y[i].min() == y[i].max():
+                continue
+            d.append(roc_auc_score(y[i], p1[i]) - roc_auc_score(y[i], p0[i]))
+        out[f"auc_{model}"] = {"metar_only": float(a0), "metar_taf": float(a1), "difference": float(a1 - a0),
+                               "difference_ci": [float(np.quantile(d, q)) for q in (0.025, 0.975)]}
+    return out
+
+
+# ----------------------------------------------------------------------------- counts behind tables and figures
+def table1_counts(epw):
+    w = epw[epw["weather"] & epw["start"].notna()].copy()
+    w["interpretable"] = w["R"].notna() & w["bad_at_start"].astype("boolean").fillna(False).astype(bool)
+    rows = {}
+    for a, g in list(w.groupby("ctl")) + [("All", w)]:
+        n = len(g)
+        rows[a] = {"programs": int(n), **{f"pct_{k}": float(100 * (g["wx_type"] == k).mean())
+                                          for k in ("thunderstorm", "ceiling_vis", "wind", "other")},
+                   "adverse_near_start": int(g["bad_at_start"].astype("boolean").fillna(False).sum()),
+                   "sustained_recovery": int(g["interpretable"].sum()),
+                   "pct_in_main_analysis": float(100 * g["interpretable"].mean())}
+    return rows
+
+
+def km_risk_table(dur, by=None, times=tuple(range(0, 361, 60))):
+    """Numbers at risk, cumulative events and cumulative censored at each time, overall or by group."""
+    def one(g):
+        t, d = g["t_min"].to_numpy(float), g["event"].to_numpy(int)
+        km = kaplan_meier(t, d)
+        rows = []
+        for u in times:
+            r = km[km["t"] <= u].iloc[-1]
+            rows.append({"t_min": u, "at_risk": int((t >= u).sum()) if u > 0 else int(len(t)),
+                         "events": int(((t <= u) & (d == 1)).sum()), "censored": int(((t <= u) & (d == 0)).sum()),
+                         "F": float(1 - r["S"]), "F_lo": float(1 - r["hi"]), "F_hi": float(1 - r["lo"])})
+        return rows
+    if by is None:
+        return {"all": one(dur)}
+    return {str(k): one(g) for k, g in dur.groupby(by) if len(g) >= 15}
+
+
+def reintervention_counts(d, horizons_h=(2, 6)):
+    out = {}
+    for key, g in [("all", d)] + [(f"type={k}", x) for k, x in d.groupby("wx_type")] + \
+                  [(f"airport={k}", x) for k, x in d.groupby("ctl")]:
+        r = {"n": int(len(g))}
+        for h in horizons_h:
+            r[f"{h}h"] = {"gdp": int(g[f"gdp_{h}h"].sum()), "ground_stop": int(g[f"gs_{h}h"].sum()),
+                          "either": int(g[f"any_{h}h"].sum())}
+        out[key] = r
+    m = d[d["metar_relapse"].notna()]
+    for lab, x in (("adverse_weather_within_6h", m[m["metar_relapse"].astype(bool)]),
+                   ("no_adverse_weather_within_6h", m[~m["metar_relapse"].astype(bool)])):
+        out[lab] = {"n": int(len(x)), "6h": {"gdp": int(x["gdp_6h"].sum()), "ground_stop": int(x["gs_6h"].sum()),
+                                             "either": int(x["any_6h"].sum())}}
+    return out
+
+
+def airport_shares(t, w, num, den, B=SHARE_B, seed=SHARE_SEED):
+    """Per-airport share with an episode bootstrap within each airport (same B as the pooled intervals)."""
+    e = w.loc[t.index]
+    out = {}
+    for a in sorted(e["ctl"].unique()):
+        m = (e["ctl"] == a).to_numpy()
+        tt = t[m]
+        idx = _boot_idx(len(tt), B, seed)
+        out[a] = {"n": int(m.sum()), **_share(tt[num], tt[den], idx)}
+    out["pooled"] = {"n": int(len(t)), **_share(t[num], t[den], _boot_idx(len(t), B, seed))}
+    return out
