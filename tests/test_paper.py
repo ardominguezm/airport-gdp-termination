@@ -171,3 +171,12 @@ def test_scope_parser():
 def test_scope_parser_bare_distance():
     assert P.scope_from_advisory("DEP SCOPE: 1425\n")["scope_nm"] == 1425
     assert P.scope_from_advisory("DEP SCOPE: (ALL+CZY_AP) ZLA ZAU ZNY\n")["scope_nm"] is None
+
+
+def test_elapsed_curve_limits():
+    w, f = _two_flights()
+    c = P.elapsed_delay_curve(w, f, grid_min=(0, 60, 120, 600))
+    t = P.episode_delay_table(w, f)
+    assert c["positive_excess_h"].iloc[0] == 0
+    assert abs(c["positive_excess_h"].iloc[-1] * 60 - t["elR_adj"].sum()) < 1e-9
+    assert abs((c["positive_excess_h"].iloc[-1] - c["positive_excess_h"].iloc[1]) * 60 - t["elC_adj"].sum()) < 1e-9

@@ -79,3 +79,9 @@ Each decision rule below was written down before the corresponding analysis was 
 9. **Program status at confirmation.** One row per interpretable episode. Outcome: adverse weather in the 2 h after C. Nested logistic regressions: status only; plus airport, type and season; plus METAR state at C (z, adverse observations in 3 h, thunderstorm in 3 h, 1-h change), TAF terms at C (adverse within 2 h, temporary or probabilistic adverse groups, minimum forecast condition, TAF missing) and local hour. Standard errors clustered by calendar day; likelihood-ratio test of status given the other terms. The status coefficient is read as predictive, not causal.
 10. **Temporal validation of the TAF models.** Same features and hyperparameters as notebook 02. Splits: train 2023, test 2024; train 2023 to 2024, test 2025. AUC with paired bootstrap differences, Brier score and skill score against the training-period frequency. No model choice is made on a test year.
 11. **Counts for tables and figures.** Program types including other weather and the share of programs in the main analysis, by airport; numbers at risk, events and censored observations at hourly marks for the survival curves, overall and by type; new GDPs and ground stops separately, by type, by airport and by weather after cancellation.
+
+## Delay elapsed since recovery onset, by elapsed time (notebook 08, specified 11 Dec 2026)
+
+- Cumulative delay that elapsed between R and R + t, t from 0 to 24 h in 15-minute steps, for the main flight selection of notebook 07, with waiting counted up to the program end.
+- Adjusted curve: the usual delay b is assigned to the latest minutes of each flight's counted waiting, so the excess interval is [S, min(D, E) − b]. At large t the curve equals the positive-excess delay elapsed after R, and its increase beyond t = 60 min equals the positive-excess delay elapsed after C.
+- Also reported: observed curve and the number of programs still active at each time.

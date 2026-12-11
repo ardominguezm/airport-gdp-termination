@@ -1250,3 +1250,26 @@ def airport_shares(t, w, num, den, B=SHARE_B, seed=SHARE_SEED):
         out[a] = {"n": int(m.sum()), **_share(tt[num], tt[den], idx)}
     out["pooled"] = {"n": int(len(t)), **_share(t[num], t[den], _boot_idx(len(t), B, seed))}
     return out
+
+
+# ============================================================================= notebook 08
+def elapsed_delay_curve(w, f, mask=None, grid_min=tuple(range(0, 1441, 15)), b_col="b"):
+    """Cumulative delay that elapsed between recovery onset R and R + t, summed over interpretable episodes.
+    Waiting is counted up to the program end. For the adjusted curve the usual delay b is assigned to the latest
+    minutes of each flight's counted waiting, so the excess interval is [S, min(D, E) - b]; at large t the curve
+    reaches the delay elapsed after R (positive excess), and the part beyond t = 60 min is the delay elapsed after C."""
+    g = f if mask is None else f[mask]
+    g = g[g["eid"].isin(w.index[w["interpretable"]])]
+    S, D, E, R = g["sched_dep"], g["act_dep"], g["end"], g["R"]
+    stop = D.where(D <= E, E)
+    stop_adj = stop - pd.to_timedelta(g[b_col].to_numpy(), unit="m")
+    begin = S.where(S >= R, R)
+    rows = []
+    for t in grid_min:
+        cut = R + pd.Timedelta(minutes=int(t))
+        obs = ((stop.where(stop <= cut, cut) - begin).dt.total_seconds() / 60).clip(lower=0)
+        adj = ((stop_adj.where(stop_adj <= cut, cut) - begin).dt.total_seconds() / 60).clip(lower=0)
+        active = int(((w["actual_end"] > w["R"] + pd.Timedelta(minutes=int(t))) & w["interpretable"]).sum())
+        rows.append({"t_min": int(t), "observed_h": float(obs.sum() / 60), "positive_excess_h": float(adj.sum() / 60),
+                     "programs_active": active})
+    return pd.DataFrame(rows)
