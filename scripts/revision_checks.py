@@ -121,3 +121,10 @@ out["extended"] = {
     "taf_auc": {k: {m: v[f"auc_{m}"] for m in ("logit", "gbm")} for k, v in ext["taf_validation"].items()},
 }
 print(json.dumps(out["extended"], indent=1, default=float))
+
+# Delay elapsed since recovery onset, by elapsed time (notebook 08)
+cur = pd.read_csv(RES / "extended_analyses" / "elapsed_delay_curve.csv").set_index("t_min")
+out["elapsed_curve"] = {"positive_excess_h_at": {f"{t // 60} h": round(float(cur.loc[t, "positive_excess_h"])) for t in (60, 180, 240)},
+                        "positive_excess_h_final": round(float(cur["positive_excess_h"].iloc[-1])),
+                        "programs_active_at": {f"{t // 60} h": int(cur.loc[t, "programs_active"]) for t in (60, 180)}}
+print(json.dumps(out["elapsed_curve"], indent=1))

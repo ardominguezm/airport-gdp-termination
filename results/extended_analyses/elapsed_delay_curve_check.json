@@ -1,0 +1,20 @@
+{
+ "after_R_positive_h": [
+  19144.987934156237,
+  19144.987934155994,
+  19145.0
+ ],
+ "after_C_positive_h": [
+  14310.247738092861,
+  14310.247738092768,
+  14310.2
+ ],
+ "after_R_observed_h": [
+  25222.266666666666,
+  25222.266666666666,
+  25222.3
+ ],
+ "positive_excess_total_h": 74733.68471799191,
+ "observed_total_h": 92884.4,
+ "note": "curve at 24 h, notebook 08 table, notebook 07; the curve can fall short of the totals only for waiting beyond 24 h"
+}

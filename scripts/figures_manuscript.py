@@ -209,8 +209,10 @@ x = c["wait_min"] / 60
 fig, (a1, a2) = plt.subplots(2, 1, figsize=(W1, 92 * MM), sharex=True, gridspec_kw={"hspace": 0.38})
 for a in (a1, a2):
     a.axvspan(0, 1, color="#f2f2f2", lw=0, zorder=0)
-a1.plot(x, c["attr_delay_h"] / 1000, color=BLUE)
-a1.set_ylabel("Net adjusted delay of\ndepartures since $R$ (10$^3$ h)")
+e = pd.read_csv(RES / "extended_analyses" / "elapsed_delay_curve.csv")
+e = e[e["t_min"] <= 240]
+a1.plot(e["t_min"] / 60, e["positive_excess_h"] / 1000, color=BLUE)
+a1.set_ylabel("Delay above baseline\nelapsed since $R$ (10$^3$ h)")
 a1.set_ylim(0, 15)
 a1.text(0.5, 13.6, "recovery not yet\nconfirmable", ha="center", va="top", fontsize=6.5, color=INK2)
 m = c["wait_min"] >= 60
@@ -220,6 +222,6 @@ a2.set_ylim(0, 35)
 a2.set_xlabel("Time since recovery onset $R$ (h)")
 a2.set_xlim(0, 4)
 a2.set_xticks(range(5))
-a1.set_title("a  Delay carried by departures while the program continues", fontsize=7.5)
+a1.set_title("a  Delay elapsed while programs continue", fontsize=7.5)
 a2.set_title("b  Adverse weather in the next two hours", fontsize=7.5)
 save(fig, "fig_tradeoff")
