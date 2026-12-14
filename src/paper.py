@@ -184,10 +184,10 @@ def relapse_durations(epw, metar, origin="R", horizon_min=SURV_HORIZON_MIN):
             continue
         bad = o[~gd.to_numpy()]
         if len(bad):
-            rows.append({"ctl": e["ctl"], "wx_type": e["wx_type"], "year": e["start"].year,
+            rows.append({"ctl": e["ctl"], "wx_type": e["wx_type"], "year": e["start"].year, "start": e["start"],
                          "t_min": (bad.iloc[0] - t0).total_seconds() / 60, "event": 1})
         else:
-            rows.append({"ctl": e["ctl"], "wx_type": e["wx_type"], "year": e["start"].year,
+            rows.append({"ctl": e["ctl"], "wx_type": e["wx_type"], "year": e["start"].year, "start": e["start"],
                          "t_min": min((o.iloc[-1] - t0).total_seconds() / 60, horizon_min), "event": 0})
     return pd.DataFrame(rows)
 
@@ -1273,3 +1273,78 @@ def elapsed_delay_curve(w, f, mask=None, grid_min=tuple(range(0, 1441, 15)), b_c
         rows.append({"t_min": int(t), "observed_h": float(obs.sum() / 60), "positive_excess_h": float(adj.sum() / 60),
                      "programs_active": active})
     return pd.DataFrame(rows)
+
+
+# ============================================================================= notebook 09
+# Delay counted from program issue, eligibility timing, predictions restricted to active programs and
+# confidence intervals from a bootstrap that resamples calendar days. Definitions in docs/analysis_log.md.
+DAY_TZ = "America/New_York"
+
+
+def day_of(ts):
+    """Calendar day (Eastern time) used as the resampling cluster."""
+    return pd.to_datetime(ts, utc=True).dt.tz_convert(DAY_TZ).dt.strftime("%Y-%m-%d")
+
+
+def cluster_index(clusters, B=SHARE_B, seed=SHARE_SEED):
+    """For each bootstrap replicate, the row indices obtained by resampling clusters with replacement."""
+    codes, uniq = pd.factorize(pd.Series(clusters).astype(str))
+    rows = [np.flatnonzero(codes == k) for k in range(len(uniq))]
+    rng = np.random.default_rng(seed)
+    for _ in range(B):
+        pick = rng.integers(0, len(uniq), len(uniq))
+        yield np.concatenate([rows[k] for k in pick])
+
+
+def cluster_ratio_ci(num, den, clusters, B=SHARE_B, seed=SHARE_SEED, scale=100.0):
+    num, den = np.asarray(num, float), np.asarray(den, float)
+    r = [num[i].sum() / den[i].sum() for i in cluster_index(clusters, B, seed) if den[i].sum() > 0]
+    return {"est": float(scale * num.sum() / den.sum()), "ci": [float(scale * np.quantile(r, q)) for q in (0.025, 0.975)],
+            "clusters": int(pd.Series(clusters).nunique())}
+
+
+def cluster_km_ci(dur, at_min=120, B=SHARE_B, seed=SHARE_SEED):
+    t, d = dur["t_min"].to_numpy(float), dur["event"].to_numpy(int)
+    def F(idx):
+        km = kaplan_meier(t[idx], d[idx])
+        return float(1 - km.loc[km["t"] <= at_min, "S"].iloc[-1])
+    cl = day_of(dur["start"])
+    r = [F(i) for i in cluster_index(cl, B, seed)]
+    return {"est": 100 * F(np.arange(len(t))), "ci": [float(100 * np.quantile(r, q)) for q in (0.025, 0.975)],
+            "clusters": int(cl.nunique())}
+
+
+def cluster_auc_diff(y, p0, p1, clusters, B=SHARE_B, seed=2026):
+    from sklearn.metrics import roc_auc_score
+    y, p0, p1 = map(np.asarray, (y, p0, p1))
+    r = []
+    for i in cluster_index(clusters, B, seed):
+        if y[i].min() != y[i].max():
+            r.append(roc_auc_score(y[i], p1[i]) - roc_auc_score(y[i], p0[i]))
+    return {"diff": float(roc_auc_score(y, p1) - roc_auc_score(y, p0)),
+            "ci": [float(np.quantile(r, q)) for q in (0.025, 0.975)], "clusters": int(pd.Series(clusters).nunique())}
+
+
+def eligibility_timing(rows, epw, metar, t_col):
+    """For each row (ctl, start, prediction time in t_col): whether an adverse observation in the eligibility
+    window [start - 1 h, start + 1 h] occurred at or before the prediction time."""
+    st = epw[["ctl", "start", "state"]] if "state" in epw else epw[["ctl", "start"]].assign(state="good")
+    r = rows.merge(st, on=["ctl", "start"], how="left")
+    out = []
+    for e in r.to_dict("records"):
+        obs = metar.get(e["ctl"])
+        col = e.get("state") if isinstance(e.get("state"), str) and e.get("state") in obs else "good"
+        m = (obs["valid"] >= e["start"] - pd.Timedelta(hours=1)) & (obs["valid"] <= e["start"] + pd.Timedelta(hours=1))
+        o = obs.loc[m]
+        bad = o.loc[~o[col].astype("boolean").fillna(True).astype(bool), "valid"]
+        out.append(bool((bad <= e[t_col]).any()) if len(bad) else False)
+    return np.array(out)
+
+
+def status_features_for_models(sd):
+    """Program-status data at confirmation in the layout used by relapse_predictions."""
+    d = sd.rename(columns={"hour_C_local": "hour_local"}).copy()
+    for c in ("z", "dz_1h", "z_min_3h", "n_bad_3h", "ts_3h", "hours_since_start"):
+        if c not in d:
+            d[c] = np.nan
+    return d

@@ -180,3 +180,9 @@ def test_elapsed_curve_limits():
     assert c["positive_excess_h"].iloc[0] == 0
     assert abs(c["positive_excess_h"].iloc[-1] * 60 - t["elR_adj"].sum()) < 1e-9
     assert abs((c["positive_excess_h"].iloc[-1] - c["positive_excess_h"].iloc[1]) * 60 - t["elC_adj"].sum()) < 1e-9
+
+
+def test_cluster_ratio_matches_point_estimate():
+    num, den = np.array([1.0, 2.0, 3.0, 4.0]), np.array([2.0, 2.0, 6.0, 8.0])
+    r = P.cluster_ratio_ci(num, den, ["a", "a", "b", "c"], B=200)
+    assert abs(r["est"] - 1000 / 18) < 1e-9 and r["clusters"] == 3 and r["ci"][0] <= r["ci"][1]

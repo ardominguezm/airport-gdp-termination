@@ -85,3 +85,11 @@ Each decision rule below was written down before the corresponding analysis was 
 - Cumulative delay that elapsed between R and R + t, t from 0 to 24 h in 15-minute steps, for the main flight selection of notebook 07, with waiting counted up to the program end.
 - Adjusted curve: the usual delay b is assigned to the latest minutes of each flight's counted waiting, so the excess interval is [S, min(D, E) − b]. At large t the curve equals the positive-excess delay elapsed after R, and its increase beyond t = 60 min equals the positive-excess delay elapsed after C.
 - Also reported: observed curve and the number of programs still active at each time.
+
+## Further sensitivity and timing checks (notebook 09, specified 14 Dec 2026)
+
+1. **Delay counted from program issue.** Sensitivity in which each flight's delay is counted from the later of its scheduled departure and the issue time of the first program advisory: d = max(0, min(D, E) − max(S, I)) and w(T) = max(0, min(D, E) − max(S, I, T)). Baseline unchanged.
+2. **Timing of the eligibility condition.** For each prediction time (first favorable observation, R and C), an episode is flagged when no adverse observation in the eligibility window [start − 1 h, start + 1 h] occurred at or before that time. TAF models are refitted without flagged episodes.
+3. **Programs still active at the prediction time.** At the first favorable observation and at C: (a) the models fitted on all episodes evaluated on the active programs of the test year; (b) models fitted and tested on active programs only, when the test year has at least 15 and the training years at least 30 active episodes. Same features, hyperparameters and splits as notebook 07.
+4. **Bootstrap over calendar days.** Calendar day of the program start in Eastern time; 2,000 resamples of days, seed 11 (2026 for AUC differences). Applied to the delay shares, the 2-h recurrence after C by program status, the Kaplan-Meier 2-h estimates, the rates of new restrictions after cancellation, the 6-h restriction rates by adverse weather after cancellation and the test-year AUC differences.
+5. **Contingency tables** of adverse weather and new restrictions after cancellation at 2, 4 and 6 h, with counts by persistence, reappearance and no adverse weather.
