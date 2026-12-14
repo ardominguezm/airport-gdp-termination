@@ -1,0 +1,938 @@
+{
+ "code": {
+  "gdp.py": "c81eb56b03ca23cd7a698ea2123c6ef92990e0087da99b6ca0a9c66c2afd6be4",
+  "paper.py": "7fa1509a7ab5235e67721ef8362d9d5161fa472b623bc7ee374b107581dcc58a"
+ },
+ "from_issue": {
+  "flights_scheduled_before_issue": 4314,
+  "flights": 96415,
+  "delay_before_issue_h": 3029.7,
+  "main": {
+   "episodes": 686,
+   "flights": 96415,
+   "total_delay_h": 92884.4,
+   "net_excess_h": 66203.88029426841,
+   "positive_excess_h": 74733.68471799191,
+   "departing_from_R": {
+    "flights": 21073,
+    "episodes": 325,
+    "observed_h": 26088.1,
+    "share_observed": {
+     "pct": 28.086632416207674,
+     "ci": [
+      24.670789751431187,
+      31.434150095824876
+     ]
+    },
+    "share_net_excess": {
+     "pct": 30.253632466529396,
+     "ci": [
+      26.32812030146438,
+      34.18764401413806
+     ]
+    },
+    "share_positive_excess": {
+     "pct": 28.37025268038613,
+     "ci": [
+      24.78056415481471,
+      31.9217493397102
+     ]
+    },
+    "positive_excess_h": 21202.135191857422
+   },
+   "elapsed_after_R": {
+    "flights": 22565,
+    "episodes": 339,
+    "observed_h": 25222.266666666666,
+    "share_observed": {
+     "pct": 27.15447014425099,
+     "ci": [
+      23.723028932627635,
+      30.55106183971142
+     ]
+    },
+    "ratio_to_net_excess": {
+     "pct": 28.918226317035785,
+     "ci": [
+      24.868473912866797,
+      32.88597076427196
+     ]
+    },
+    "share_positive_excess": {
+     "pct": 25.617615411845062,
+     "ci": [
+      22.06152615273321,
+      29.08563640025964
+     ]
+    },
+    "positive_excess_h": 19144.987934155994,
+    "positive_excess_h_ci": [
+     15828.645843526318,
+     22530.100868898924
+    ]
+   },
+   "elapsed_after_C": {
+    "flights": 16705,
+    "episodes": 250,
+    "observed_h": 18760.45,
+    "share_observed": {
+     "pct": 20.1976327564155,
+     "ci": [
+      17.103476129330993,
+      23.23454160845176
+     ]
+    },
+    "ratio_to_net_excess": {
+     "pct": 21.615421444310233,
+     "ci": [
+      18.00420921252739,
+      25.223422819908905
+     ]
+    },
+    "share_positive_excess": {
+     "pct": 19.148323533213425,
+     "ci": [
+      15.945531509165214,
+      22.308821313386595
+     ]
+    },
+    "positive_excess_h": 14310.247738092768,
+    "positive_excess_h_ci": [
+     11472.295523679535,
+     17151.13293159314
+    ]
+   }
+  },
+  "from_issue": {
+   "episodes": 686,
+   "flights": 96415,
+   "total_delay_h": 89854.7,
+   "net_excess_h": 63174.18029426841,
+   "positive_excess_h": 71788.69477817747,
+   "departing_from_R": {
+    "flights": 21073,
+    "episodes": 325,
+    "observed_h": 25799.4,
+    "share_observed": {
+     "pct": 28.7123545012114,
+     "ci": [
+      25.23254402121698,
+      32.18629358870891
+     ]
+    },
+    "share_net_excess": {
+     "pct": 31.2475421617778,
+     "ci": [
+      27.172257070697963,
+      35.344568363417075
+     ]
+    },
+    "share_positive_excess": {
+     "pct": 29.13525062406982,
+     "ci": [
+      25.410823358727765,
+      32.85698826687021
+     ]
+    },
+    "positive_excess_h": 20915.816143370528
+   },
+   "elapsed_after_R": {
+    "flights": 22565,
+    "episodes": 339,
+    "observed_h": 25216.9,
+    "share_observed": {
+     "pct": 28.06408568500034,
+     "ci": [
+      24.55479446457137,
+      31.60935846366419
+     ]
+    },
+    "ratio_to_net_excess": {
+     "pct": 30.297293128764686,
+     "ci": [
+      26.074817472022993,
+      34.41953266395736
+     ]
+    },
+    "share_positive_excess": {
+     "pct": 26.66167234909395,
+     "ci": [
+      22.95882425172414,
+      30.272183427892234
+     ]
+    },
+    "positive_excess_h": 19140.066585448796,
+    "positive_excess_h_ci": [
+     15828.557809808637,
+     22521.69317148453
+    ]
+   },
+   "elapsed_after_C": {
+    "flights": 16705,
+    "episodes": 250,
+    "observed_h": 18760.45,
+    "share_observed": {
+     "pct": 20.878651867960162,
+     "ci": [
+      17.674196846696404,
+      24.04166105980739
+     ]
+    },
+    "ratio_to_net_excess": {
+     "pct": 22.65205131500708,
+     "ci": [
+      18.91242162463835,
+      26.411965839946177
+     ]
+    },
+    "share_positive_excess": {
+     "pct": 19.933845826714823,
+     "ci": [
+      16.620242216449107,
+      23.237437606826447
+     ]
+    },
+    "positive_excess_h": 14310.247738092768,
+    "positive_excess_h_ci": [
+     11472.295523679535,
+     17151.13293159314
+    ]
+   }
+  }
+ },
+ "eligibility_timing": {
+  "first_favorable": {
+   "episodes": 769,
+   "adverse_before_prediction": 765,
+   "adverse_only_after_prediction": 4
+  },
+  "recovery_onset_R": {
+   "episodes": 686,
+   "adverse_only_after": 0
+  },
+  "confirmation_C": {
+   "episodes": 686,
+   "adverse_only_after": 0
+  }
+ },
+ "taf_eligible_only": {
+  "train_2023_test_2024": {
+   "n_train": 249,
+   "n_test": 219,
+   "base_rate_test": 0.4018264840182648,
+   "base_rate_train": 0.39759036144578314,
+   "brier_climatology": 0.240379905494233,
+   "models": {
+    "metar_only_logit": {
+     "brier": 0.294452406381398,
+     "bss_vs_climatology": -0.22494601109019197,
+     "ece": 0.187478700458087
+    },
+    "metar_only_gbm": {
+     "brier": 0.27370766299261534,
+     "bss_vs_climatology": -0.1386461877079901,
+     "ece": 0.16564586205652737
+    },
+    "metar_taf_logit": {
+     "brier": 0.26258338642857537,
+     "bss_vs_climatology": -0.09236829047207973,
+     "ece": 0.1762136616546211
+    },
+    "metar_taf_gbm": {
+     "brier": 0.24134158342940795,
+     "bss_vs_climatology": -0.004000658595807671,
+     "ece": 0.14703104177476617
+    },
+    "taf_only_logit": {
+     "brier": 0.26097973612287445,
+     "bss_vs_climatology": -0.08569697448830915,
+     "ece": 0.1866277710033719
+    },
+    "taf_only_gbm": {
+     "brier": 0.2517670060137996,
+     "bss_vs_climatology": -0.04737126631343891,
+     "ece": 0.1915807329632289
+    }
+   },
+   "auc_logit": {
+    "metar_only": 0.5637578070784178,
+    "metar_taf": 0.6570090215128384,
+    "difference": 0.09325121443442053,
+    "difference_ci": [
+     0.04683368185210883,
+     0.1387608791783079
+    ]
+   },
+   "auc_gbm": {
+    "metar_only": 0.6021426092990979,
+    "metar_taf": 0.7094899375433726,
+    "difference": 0.10734732824427473,
+    "difference_ci": [
+     0.03248574454219623,
+     0.184240740408088
+    ]
+   }
+  },
+  "train_2023_2024_test_2025": {
+   "n_train": 468,
+   "n_test": 297,
+   "base_rate_test": 0.4612794612794613,
+   "base_rate_train": 0.3995726495726496,
+   "brier_climatology": 0.2523084504922112,
+   "models": {
+    "metar_only_logit": {
+     "brier": 0.24858297943963004,
+     "bss_vs_climatology": 0.014765542118440278,
+     "ece": 0.08361007346293824
+    },
+    "metar_only_gbm": {
+     "brier": 0.2504874274624294,
+     "bss_vs_climatology": 0.007217447636927221,
+     "ece": 0.11352909726111776
+    },
+    "metar_taf_logit": {
+     "brier": 0.23840050973345203,
+     "bss_vs_climatology": 0.05512277029020274,
+     "ece": 0.12108721129315533
+    },
+    "metar_taf_gbm": {
+     "brier": 0.2496815417814865,
+     "bss_vs_climatology": 0.010411497140107806,
+     "ece": 0.15312719330273927
+    },
+    "taf_only_logit": {
+     "brier": 0.24104929812571535,
+     "bss_vs_climatology": 0.044624555160681756,
+     "ece": 0.11497994447569891
+    },
+    "taf_only_gbm": {
+     "brier": 0.253760004429559,
+     "bss_vs_climatology": -0.005753092829495321,
+     "ece": 0.15162272121121712
+    }
+   },
+   "auc_logit": {
+    "metar_only": 0.6045620437956205,
+    "metar_taf": 0.6873175182481753,
+    "difference": 0.08275547445255482,
+    "difference_ci": [
+     0.015514905527782747,
+     0.14630010991193448
+    ]
+   },
+   "auc_gbm": {
+    "metar_only": 0.620757299270073,
+    "metar_taf": 0.6909215328467153,
+    "difference": 0.07016423357664237,
+    "difference_ci": [
+     0.011932908520120019,
+     0.12990193166593783
+    ]
+   }
+  }
+ },
+ "relapse_by_taf_flag_eligible_only": {
+  "taf_bad_2h=0": {
+   "n": 227,
+   "rate": 0.2511013215859031
+  },
+  "taf_bad_2h=1": {
+   "n": 538,
+   "rate": 0.4962825278810409
+  }
+ },
+ "active_only": {
+  "first_favorable": {
+   "episodes": 769,
+   "active": 482,
+   "rate_active": 0.4605809128630705,
+   "rate_ended": 0.3693379790940767,
+   "train_2023_test_2024": {
+    "fitted_on_all_tested_on_active": {
+     "n_test_active": 134,
+     "events": 55,
+     "logit": [
+      0.5930955120828538,
+      0.7159953970080553
+     ],
+     "gbm": [
+      0.6238204833141541,
+      0.7436133486766398
+     ]
+    },
+    "fitted_and_tested_on_active": {
+     "n_train": 147,
+     "n_test": 134,
+     "base_rate_test": 0.41044776119402987,
+     "base_rate_train": 0.4557823129251701,
+     "brier_climatology": 0.2440356181055019,
+     "models": {
+      "metar_only_logit": {
+       "brier": 0.25806863637783845,
+       "bss_vs_climatology": -0.05750397577729727,
+       "ece": 0.16261885734798684
+      },
+      "metar_only_gbm": {
+       "brier": 0.26856011260062507,
+       "bss_vs_climatology": -0.10049555341761907,
+       "ece": 0.17382039106685365
+      },
+      "metar_taf_logit": {
+       "brier": 0.2420112803234313,
+       "bss_vs_climatology": 0.008295255413066083,
+       "ece": 0.14244455751987734
+      },
+      "metar_taf_gbm": {
+       "brier": 0.22646836681043436,
+       "bss_vs_climatology": 0.07198642325839844,
+       "ece": 0.17479455066130153
+      },
+      "taf_only_logit": {
+       "brier": 0.23189061996115,
+       "bss_vs_climatology": 0.049767317732698046,
+       "ece": 0.14554700367620496
+      },
+      "taf_only_gbm": {
+       "brier": 0.2199583626249704,
+       "bss_vs_climatology": 0.09866287416340336,
+       "ece": 0.15368024137466255
+      }
+     },
+     "auc_logit": {
+      "metar_only": 0.6216340621403912,
+      "metar_taf": 0.7012658227848101,
+      "difference": 0.0796317606444189,
+      "difference_ci": [
+       0.01229354647254453,
+       0.14600235240180892
+      ]
+     },
+     "auc_gbm": {
+      "metar_only": 0.625776754890679,
+      "metar_taf": 0.7217491369390103,
+      "difference": 0.09597238204833136,
+      "difference_ci": [
+       -0.006412083612787817,
+       0.19265261709143738
+      ]
+     }
+    }
+   },
+   "train_2023_2024_test_2025": {
+    "fitted_on_all_tested_on_active": {
+     "n_test_active": 201,
+     "events": 100,
+     "logit": [
+      0.5879207920792079,
+      0.657920792079208
+     ],
+     "gbm": [
+      0.6000990099009901,
+      0.6478217821782178
+     ]
+    },
+    "fitted_and_tested_on_active": {
+     "n_train": 281,
+     "n_test": 201,
+     "base_rate_test": 0.4975124378109453,
+     "base_rate_train": 0.43416370106761565,
+     "brier_climatology": 0.2540068744813313,
+     "models": {
+      "metar_only_logit": {
+       "brier": 0.2903033365555504,
+       "bss_vs_climatology": -0.14289558953211245,
+       "ece": 0.1931481753076426
+      },
+      "metar_only_gbm": {
+       "brier": 0.2925244154015751,
+       "bss_vs_climatology": -0.15163975777779481,
+       "ece": 0.20783857135030284
+      },
+      "metar_taf_logit": {
+       "brier": 0.29074229791142836,
+       "bss_vs_climatology": -0.1446237370744743,
+       "ece": 0.21628081004769645
+      },
+      "metar_taf_gbm": {
+       "brier": 0.2807279949023582,
+       "bss_vs_climatology": -0.10519841431689603,
+       "ece": 0.2176145013839025
+      },
+      "taf_only_logit": {
+       "brier": 0.2900738212039763,
+       "bss_vs_climatology": -0.14199201024102903,
+       "ece": 0.2011616465172457
+      },
+      "taf_only_gbm": {
+       "brier": 0.27654050966724875,
+       "bss_vs_climatology": -0.08871269815799265,
+       "ece": 0.1944313723901659
+      }
+     },
+     "auc_logit": {
+      "metar_only": 0.5127722772277228,
+      "metar_taf": 0.5984158415841585,
+      "difference": 0.08564356435643572,
+      "difference_ci": [
+       0.00267845206264323,
+       0.1658220030928042
+      ]
+     },
+     "auc_gbm": {
+      "metar_only": 0.5531683168316832,
+      "metar_taf": 0.6552475247524753,
+      "difference": 0.10207920792079206,
+      "difference_ci": [
+       0.021185956955116967,
+       0.17952170598433487
+      ]
+     }
+    }
+   }
+  },
+  "confirmation": {
+   "episodes": 686,
+   "active": 253,
+   "rate_active": 0.35177865612648224,
+   "rate_ended": 0.24942263279445728,
+   "train_2023_test_2024": {
+    "fitted_on_all_tested_on_active": {
+     "n_test_active": 72,
+     "events": 27,
+     "logit": [
+      0.4493827160493827,
+      0.5209876543209877
+     ],
+     "gbm": [
+      0.5699588477366255,
+      0.5378600823045268
+     ]
+    },
+    "fitted_and_tested_on_active": {
+     "n_train": 76,
+     "n_test": 72,
+     "base_rate_test": 0.375,
+     "base_rate_train": 0.3157894736842105,
+     "brier_climatology": 0.2378808864265928,
+     "models": {
+      "metar_only_logit": {
+       "brier": 0.2740440782513769,
+       "bss_vs_climatology": -0.1520222678165597,
+       "ece": 0.19873896735604724
+      },
+      "metar_only_gbm": {
+       "brier": 0.2517946387060572,
+       "bss_vs_climatology": -0.05849041715151859,
+       "ece": 0.1652745547087965
+      },
+      "metar_taf_logit": {
+       "brier": 0.2885524766539316,
+       "bss_vs_climatology": -0.21301244916529027,
+       "ece": 0.2579392839014944
+      },
+      "metar_taf_gbm": {
+       "brier": 0.25004074484756594,
+       "bss_vs_climatology": -0.051117425210728484,
+       "ece": 0.16149853064969813
+      },
+      "taf_only_logit": {
+       "brier": 0.26707608314034736,
+       "bss_vs_climatology": -0.12273031748081986,
+       "ece": 0.22232758612819914
+      },
+      "taf_only_gbm": {
+       "brier": 0.21326211754220883,
+       "bss_vs_climatology": 0.10349200078326182,
+       "ece": 0.10340819742421407
+      }
+     },
+     "auc_logit": {
+      "metar_only": 0.582716049382716,
+      "metar_taf": 0.6172839506172839,
+      "difference": 0.03456790123456788,
+      "difference_ci": [
+       -0.020913961038961114,
+       0.08971193415637857
+      ]
+     },
+     "auc_gbm": {
+      "metar_only": 0.5868312757201646,
+      "metar_taf": 0.6131687242798354,
+      "difference": 0.026337448559670795,
+      "difference_ci": [
+       -0.06708208563173115,
+       0.11999999999999994
+      ]
+     }
+    }
+   },
+   "train_2023_2024_test_2025": {
+    "fitted_on_all_tested_on_active": {
+     "n_test_active": 105,
+     "events": 38,
+     "logit": [
+      0.5388845247446976,
+      0.6249018067556952
+     ],
+     "gbm": [
+      0.6125294579732914,
+      0.6402199528672428
+     ]
+    },
+    "fitted_and_tested_on_active": {
+     "n_train": 148,
+     "n_test": 105,
+     "base_rate_test": 0.3619047619047619,
+     "base_rate_train": 0.34459459459459457,
+     "brier_climatology": 0.23122934710772552,
+     "models": {
+      "metar_only_logit": {
+       "brier": 0.2823824981021291,
+       "bss_vs_climatology": -0.22122257245561605,
+       "ece": 0.22127096771172225
+      },
+      "metar_only_gbm": {
+       "brier": 0.3043423047808032,
+       "bss_vs_climatology": -0.3161923803686375,
+       "ece": 0.22471353598792923
+      },
+      "metar_taf_logit": {
+       "brier": 0.2504367864531814,
+       "bss_vs_climatology": -0.08306661583275354,
+       "ece": 0.1695775052581698
+      },
+      "metar_taf_gbm": {
+       "brier": 0.27740313084977336,
+       "bss_vs_climatology": -0.19968825030040982,
+       "ece": 0.21342026793910626
+      },
+      "taf_only_logit": {
+       "brier": 0.24414886948325343,
+       "bss_vs_climatology": -0.055873194891256306,
+       "ece": 0.16043577912500956
+      },
+      "taf_only_gbm": {
+       "brier": 0.26987933527012486,
+       "bss_vs_climatology": -0.16715001208040015,
+       "ece": 0.17076301432830102
+      }
+     },
+     "auc_logit": {
+      "metar_only": 0.47407698350353494,
+      "metar_taf": 0.5816967792615868,
+      "difference": 0.10761979575805186,
+      "difference_ci": [
+       0.018892650056244437,
+       0.1985244017923134
+      ]
+     },
+     "auc_gbm": {
+      "metar_only": 0.4261586802827966,
+      "metar_taf": 0.4974469756480754,
+      "difference": 0.07128829536527881,
+      "difference_ci": [
+       -0.03482570603999174,
+       0.17846581064858372
+      ]
+     }
+    }
+   }
+  }
+ },
+ "day_bootstrap": {
+  "departing_from_R_observed": {
+   "est": 28.086632416207674,
+   "ci": [
+    24.25930076708874,
+    31.69162027021749
+   ],
+   "clusters": 406
+  },
+  "departing_from_R_positive_excess": {
+   "est": 28.37025268038613,
+   "ci": [
+    24.31578808321902,
+    32.20243380113605
+   ],
+   "clusters": 406
+  },
+  "elapsed_after_R_observed": {
+   "est": 27.15447014425099,
+   "ci": [
+    23.29226359973598,
+    30.938436390420108
+   ],
+   "clusters": 406
+  },
+  "elapsed_after_R_positive_excess": {
+   "est": 25.617615411845062,
+   "ci": [
+    21.631566120727317,
+    29.567298379597112
+   ],
+   "clusters": 406
+  },
+  "elapsed_after_C_observed": {
+   "est": 20.1976327564155,
+   "ci": [
+    16.726157275443377,
+    23.605568398810227
+   ],
+   "clusters": 406
+  },
+  "elapsed_after_C_positive_excess": {
+   "est": 19.148323533213425,
+   "ci": [
+    15.591028391848988,
+    22.74926683819244
+   ],
+   "clusters": 406
+  },
+  "recurrence_2h_active_at_C": {
+   "est": 35.17786561264822,
+   "ci": [
+    29.018907563025216,
+    41.92338709677419
+   ],
+   "clusters": 185
+  },
+  "recurrence_2h_ended_at_C": {
+   "est": 24.942263279445726,
+   "ci": [
+    20.763380071599048,
+    29.383913245311945
+   ],
+   "clusters": 301
+  },
+  "km_2h_from_confirmation": {
+   "est": 28.71720116618076,
+   "ci": [
+    25.037015597362917,
+    32.59322842155454
+   ],
+   "clusters": 406
+  },
+  "km_2h_from_first_favorable": {
+   "est": 42.65279583875159,
+   "ci": [
+    39.147802929427414,
+    46.18394608354549
+   ],
+   "clusters": 434
+  },
+  "new_restriction_2h": {
+   "est": 7.65993265993266,
+   "ci": [
+    5.8677580536346765,
+    9.448030024708233
+   ],
+   "clusters": 571
+  },
+  "new_restriction_6h": {
+   "est": 10.016835016835017,
+   "ci": [
+    8.125997067385631,
+    12.026682965727446
+   ],
+   "clusters": 571
+  },
+  "restriction_6h_given_adverse": {
+   "est": 11.524609843937576,
+   "ci": [
+    9.026408049649135,
+    14.07279279252015
+   ],
+   "clusters": 435
+  },
+  "restriction_6h_given_no_adverse": {
+   "est": 6.47887323943662,
+   "ci": [
+    3.9631134628215583,
+    9.43965093411996
+   ],
+   "clusters": 248
+  },
+  "auc_diff_logit_train_2023_test_2024": {
+   "diff": 0.0917745947336821,
+   "ci": [
+    0.04636761935937263,
+    0.13731584633588292
+   ],
+   "clusters": 124
+  },
+  "auc_diff_gbm_train_2023_test_2024": {
+   "diff": 0.10579809589158584,
+   "ci": [
+    0.03151263818719571,
+    0.18292254935720828
+   ],
+   "clusters": 124
+  },
+  "auc_diff_logit_train_2023_2024_test_2025": {
+   "diff": 0.08741007194244599,
+   "ci": [
+    0.024612847191172075,
+    0.15321469269733878
+   ],
+   "clusters": 168
+  },
+  "auc_diff_gbm_train_2023_2024_test_2025": {
+   "diff": 0.07234712230215823,
+   "ci": [
+    0.00748341425026858,
+    0.13628563767753768
+   ],
+   "clusters": 168
+  }
+ },
+ "cancellation_contingency": {
+  "n": 1188,
+  "favorable_at_cancellation": 513,
+  "adverse_at_cancellation": 675,
+  "state_unknown": 0,
+  "2h": {
+   "n": 1188,
+   "table_adverse_x_restriction": {
+    "adverse=False": {
+     "restriction=False": 454,
+     "restriction=True": 28
+    },
+    "adverse=True": {
+     "restriction=False": 643,
+     "restriction=True": 63
+    }
+   },
+   "restriction_given_adverse": 0.08923512747875353,
+   "restriction_given_no_adverse": 0.058091286307053944,
+   "adverse_given_restriction": 0.6923076923076923,
+   "fisher_odds_ratio": 1.588646967340591,
+   "fisher_p": 0.058437999992739506,
+   "by_weather_class": {
+    "persistent": {
+     "n": 675,
+     "restriction": 59,
+     "rate": 0.0874074074074074,
+     "gdp": 5,
+     "ground_stop": 55
+    },
+    "reappearing": {
+     "n": 129,
+     "restriction": 11,
+     "rate": 0.08527131782945736,
+     "gdp": 3,
+     "ground_stop": 9
+    },
+    "none": {
+     "n": 384,
+     "restriction": 21,
+     "rate": 0.0546875,
+     "gdp": 6,
+     "ground_stop": 15
+    },
+    "unknown": {
+     "n": 0,
+     "restriction": 0,
+     "rate": null,
+     "gdp": 0,
+     "ground_stop": 0
+    }
+   }
+  },
+  "4h": {
+   "n": 1188,
+   "table_adverse_x_restriction": {
+    "adverse=False": {
+     "restriction=False": 372,
+     "restriction=True": 29
+    },
+    "adverse=True": {
+     "restriction=False": 705,
+     "restriction=True": 82
+    }
+   },
+   "restriction_given_adverse": 0.10419313850063533,
+   "restriction_given_no_adverse": 0.07231920199501247,
+   "adverse_given_restriction": 0.7387387387387387,
+   "fisher_odds_ratio": 1.4920029347028614,
+   "fisher_p": 0.09119610945290489,
+   "by_weather_class": {
+    "persistent": {
+     "n": 675,
+     "restriction": 74,
+     "rate": 0.10962962962962963,
+     "gdp": 9,
+     "ground_stop": 68
+    },
+    "reappearing": {
+     "n": 194,
+     "restriction": 15,
+     "rate": 0.07731958762886598,
+     "gdp": 3,
+     "ground_stop": 13
+    },
+    "none": {
+     "n": 319,
+     "restriction": 22,
+     "rate": 0.06896551724137931,
+     "gdp": 9,
+     "ground_stop": 14
+    },
+    "unknown": {
+     "n": 0,
+     "restriction": 0,
+     "rate": null,
+     "gdp": 0,
+     "ground_stop": 0
+    }
+   }
+  },
+  "6h": {
+   "n": 1188,
+   "table_adverse_x_restriction": {
+    "adverse=False": {
+     "restriction=False": 332,
+     "restriction=True": 23
+    },
+    "adverse=True": {
+     "restriction=False": 737,
+     "restriction=True": 96
+    }
+   },
+   "restriction_given_adverse": 0.11524609843937575,
+   "restriction_given_no_adverse": 0.0647887323943662,
+   "adverse_given_restriction": 0.8067226890756303,
+   "fisher_odds_ratio": 1.8802430535071677,
+   "fisher_p": 0.008090366144370666,
+   "by_weather_class": {
+    "persistent": {
+     "n": 675,
+     "restriction": 80,
+     "rate": 0.11851851851851852,
+     "gdp": 14,
+     "ground_stop": 70
+    },
+    "reappearing": {
+     "n": 228,
+     "restriction": 21,
+     "rate": 0.09210526315789473,
+     "gdp": 6,
+     "ground_stop": 16
+    },
+    "none": {
+     "n": 285,
+     "restriction": 18,
+     "rate": 0.06315789473684211,
+     "gdp": 7,
+     "ground_stop": 12
+    },
+    "unknown": {
+     "n": 0,
+     "restriction": 0,
+     "rate": null,
+     "gdp": 0,
+     "ground_stop": 0
+    }
+   }
+  }
+ }
+}

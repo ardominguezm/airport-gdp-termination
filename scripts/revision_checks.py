@@ -128,3 +128,18 @@ out["elapsed_curve"] = {"positive_excess_h_at": {f"{t // 60} h": round(float(cur
                         "positive_excess_h_final": round(float(cur["positive_excess_h"].iloc[-1])),
                         "programs_active_at": {f"{t // 60} h": int(cur.loc[t, "programs_active"]) for t in (60, 180)}}
 print(json.dumps(out["elapsed_curve"], indent=1))
+
+# Further sensitivity and timing checks (notebook 09)
+fc = json.loads((RES / "further_checks" / "further_checks.json").read_text())
+fi = fc["from_issue"]
+db = fc["day_bootstrap"]
+out["further_checks"] = {
+    "from_issue": {"flights_scheduled_before_issue": fi["flights_scheduled_before_issue"],
+                   "delay_before_issue_h": round(fi["delay_before_issue_h"]),
+                   "after_C_positive_excess_pct": round(fi["from_issue"]["elapsed_after_C"]["share_positive_excess"]["pct"], 1),
+                   "after_C_positive_excess_ci": [round(x, 1) for x in fi["from_issue"]["elapsed_after_C"]["share_positive_excess"]["ci"]]},
+    "eligibility_timing": fc["eligibility_timing"],
+    "day_bootstrap_ci": {k: [round(x, 3) for x in v["ci"]] for k, v in db.items()},
+    "contingency_6h_by_class": fc["cancellation_contingency"]["6h"]["by_weather_class"],
+}
+print(json.dumps(out["further_checks"], indent=1, default=float))
