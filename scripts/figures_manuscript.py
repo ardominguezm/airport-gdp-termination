@@ -85,6 +85,7 @@ for ax, key, title, xmax in [(axes[0], "departing_from_R_positive", "a  Full del
     ax.set_xlabel("Share of positive excess delay (%)")
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
+    ax.tick_params(labelcolor=INK)
 axes[0].set_yticks(np.arange(len(order)), [f"{k}  (n = {a_[k]['n']})" for k in order])
 axes[0].set_ylim(-0.6, len(order) - 0.1)
 save(fig, "fig_postR_share_airport")
@@ -148,7 +149,7 @@ fig, ax = plt.subplots(figsize=(W2 * 0.62, 72 * MM))
 ax.grid(False)
 ax.grid(True, axis="x")
 ax.axvline(100 * bg, color=NEUTRAL, lw=0.9, ls="--")
-ax.text(100 * bg + 0.3, len(rows) - 0.35, "ground stops on days\nwithout a program", fontsize=6.3, color=INK2, va="bottom")
+ax.text(100 * bg + 0.3, len(rows) - 0.35, "ground stops on days\nwithout a program", fontsize=6.3, color=INK, va="bottom")
 yy = np.arange(len(rows))
 for off, idx, col, mk, lab in ((0.18, 0, AQUA, "s", "New GDP"), (0.0, 1, ORANGE, "o", "Ground stop"),
                                (-0.18, 2, INK, "D", "Either")):
@@ -159,8 +160,8 @@ for off, idx, col, mk, lab in ((0.18, 0, AQUA, "s", "New GDP"), (0.0, 1, ORANGE,
                 capsize=0, label=lab)
 ax.set_yticks(yy, [f"{lab}  (n = {n})" for lab, n, _ in rows])
 for j, (lab, n, r) in enumerate(rows):
-    ax.text(30.5, j, f"{r[0][3]} / {r[1][3]} / {r[2][3]}", fontsize=6.3, va="center", color=INK2)
-ax.text(30.5, len(rows) - 0.35, "GDP / GS / either", fontsize=6.3, va="bottom", color=INK2)
+    ax.text(30.5, j, f"{r[0][3]} / {r[1][3]} / {r[2][3]}", fontsize=6.3, va="center", color=INK)
+ax.text(30.5, len(rows) - 0.35, "GDP / GS / either", fontsize=6.3, va="bottom", color=INK)
 ax.set_xlabel("Cancellations followed within 6 h (%)")
 ax.set_xlim(0, 30)
 ax.set_ylim(-0.6, len(rows) + 0.4)
@@ -168,6 +169,7 @@ for sep in (1.5, 5.5):
     ax.axhline(sep, color=GRID, lw=0.6)
 ax.spines["left"].set_visible(False)
 ax.tick_params(axis="y", length=0)
+ax.tick_params(labelcolor=INK)
 ax.legend(loc="lower right", frameon=False, ncol=1, fontsize=6.5)
 save(fig, "fig_reintervention")
 
