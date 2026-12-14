@@ -21,7 +21,7 @@ Only public data are used.
 | `notebooks/` | Colab notebooks that reproduce the results, in run order (below) |
 | `notebooks/supplementary/` | Two counterfactual cost models that failed validation; referred to in the Discussion |
 | `data/` | Reconstructed GDP episodes, 2023 to 2025, with a data dictionary |
-| `results/` | Outputs of notebooks 03, 04, 06 and 07 used in the paper |
+| `results/` | Outputs of notebooks 03, 04 and 06 to 09 used in the paper |
 | `scripts/figures_gdp_paper.py` | Figure code used by notebook 05 |
 | `scripts/figures_manuscript.py` | Draws the manuscript figures from the files in `data/` and `results/` |
 | `scripts/revision_checks.py` | Recomputes the summary figures reported in the paper from the files in `data/` and `results/` |
